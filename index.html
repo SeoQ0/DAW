@@ -3253,139 +3253,144 @@
         refreshTrackControls();
       }
 
+      // トラック1行分の部品を作る。一覧全体を作り直さず、
+      // 足したトラックの行だけを差し込めるように分けてある
+      function createTrackRow(track) {
+        var row = document.createElement("article");
+        row.className = "track-row";
+        row.style.setProperty("--track-color", track.color);
+        row.dataset.track = track.id;
+
+        var controls = document.createElement("div");
+        controls.className = "track-controls";
+
+        var nameBtn = document.createElement("button");
+        nameBtn.type = "button";
+        nameBtn.className = "track-open";
+        nameBtn.setAttribute("aria-haspopup", "dialog");
+        nameBtn.setAttribute("aria-expanded", "false");
+        nameBtn.setAttribute("aria-label", track.name + "の音色を変える");
+        nameBtn.title = "押すと音色が変えられるよ";
+        var dot = document.createElement("span");
+        dot.className = "dot";
+        dot.setAttribute("aria-hidden", "true");
+        nameBtn.appendChild(dot);
+        var nameText = document.createElement("span");
+        nameText.className = "track-name";
+        nameText.textContent = track.name;
+        nameBtn.appendChild(nameText);
+        var chev = document.createElement("span");
+        chev.className = "track-chev";
+        chev.setAttribute("aria-hidden", "true");
+        chev.textContent = "▾";
+        nameBtn.appendChild(chev);
+        nameBtn.addEventListener("click", function () {
+          openTimbrePicker(track.id, nameBtn);
+        });
+        controls.appendChild(nameBtn);
+
+        var smallControls = document.createElement("div");
+        smallControls.className = "track-small-controls";
+
+        var muteBtn = document.createElement("button");
+        muteBtn.type = "button";
+        muteBtn.className = "mute-btn";
+        muteBtn.addEventListener("click", function () {
+          track.mute = !track.mute;
+          updateTrackBus(track);
+          refreshTrackControls();
+          save();
+        });
+        smallControls.appendChild(muteBtn);
+
+        var deleteBtn = document.createElement("button");
+        deleteBtn.type = "button";
+        deleteBtn.className = "track-delete-btn";
+        deleteBtn.innerHTML =
+          '<svg viewBox="0 0 24 24" aria-hidden="true">' +
+          '<path d="M4 7h16M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2' +
+          'M6.5 7l1 13h9l1-13M10 11v6M14 11v6"/></svg>';
+        var deleteLabel = document.createElement("span");
+        deleteLabel.textContent = "消す";
+        deleteBtn.appendChild(deleteLabel);
+        deleteBtn.addEventListener("click", function () {
+          if (state.tracks.length <= 1) return;
+          if (armedDeleteTrackId !== track.id) {
+            armTrackDelete(track.id);
+            return;
+          }
+          resetArmedTrackDelete();
+          deleteTrack(track.id);
+        });
+        smallControls.appendChild(deleteBtn);
+        controls.appendChild(smallControls);
+
+        var volumeLabel = document.createElement("label");
+        volumeLabel.className = "track-volume";
+        var volumeText = document.createElement("span");
+        volumeText.textContent = "音量";
+        var trackVolumeInput = document.createElement("input");
+        trackVolumeInput.type = "range";
+        trackVolumeInput.min = "0";
+        trackVolumeInput.max = "100";
+        trackVolumeInput.step = "1";
+        trackVolumeInput.setAttribute("aria-label", track.name + "の音量");
+        trackVolumeInput.addEventListener("input", function () {
+          track.vol = Number(trackVolumeInput.value) / 100;
+          updateTrackBus(track);
+          save();
+        });
+        volumeLabel.appendChild(volumeText);
+        volumeLabel.appendChild(trackVolumeInput);
+        controls.appendChild(volumeLabel);
+
+        var blocksWrap = document.createElement("div");
+        blocksWrap.className = "pattern-blocks";
+        var block = document.createElement("button");
+        block.type = "button";
+        block.className = "pattern-block selected";
+        var letter = document.createElement("span");
+        letter.className = "block-letter";
+        letter.setAttribute("aria-hidden", "true");
+        var preview = document.createElement("span");
+        preview.className = "mini-preview";
+        preview.setAttribute("aria-hidden", "true");
+        var playhead = document.createElement("span");
+        playhead.className = "block-playhead";
+        playhead.setAttribute("aria-hidden", "true");
+        block.appendChild(letter);
+        block.appendChild(preview);
+        block.appendChild(playhead);
+        block.addEventListener("click", function () {
+          openEditor(track.id, block);
+        });
+        blocksWrap.appendChild(block);
+        var blockRef = { button: block, preview: preview, playhead: playhead, letter: letter };
+
+        row.appendChild(controls);
+        row.appendChild(blocksWrap);
+        row.addEventListener("click", function (event) {
+          if (event.target.closest("button, input, label")) return;
+          openEditor(track.id, nameBtn);
+        });
+        trackEls[track.id] = {
+          row: row,
+          nameBtn: nameBtn,
+          nameText: nameText,
+          muteBtn: muteBtn,
+          deleteBtn: deleteBtn,
+          deleteLabel: deleteLabel,
+          volumeInput: trackVolumeInput,
+          block: blockRef
+        };
+        return trackEls[track.id];
+      }
       function buildTrackList() {
         resetArmedTrackDelete();
         trackList.innerHTML = "";
         trackEls = {};
         state.tracks.forEach(function (track) {
-          var row = document.createElement("article");
-          row.className = "track-row";
-          row.style.setProperty("--track-color", track.color);
-          row.dataset.track = track.id;
-
-          var controls = document.createElement("div");
-          controls.className = "track-controls";
-
-          var nameBtn = document.createElement("button");
-          nameBtn.type = "button";
-          nameBtn.className = "track-open";
-          nameBtn.setAttribute("aria-haspopup", "dialog");
-          nameBtn.setAttribute("aria-expanded", "false");
-          nameBtn.setAttribute("aria-label", track.name + "の音色を変える");
-          nameBtn.title = "押すと音色が変えられるよ";
-          var dot = document.createElement("span");
-          dot.className = "dot";
-          dot.setAttribute("aria-hidden", "true");
-          nameBtn.appendChild(dot);
-          var nameText = document.createElement("span");
-          nameText.className = "track-name";
-          nameText.textContent = track.name;
-          nameBtn.appendChild(nameText);
-          var chev = document.createElement("span");
-          chev.className = "track-chev";
-          chev.setAttribute("aria-hidden", "true");
-          chev.textContent = "▾";
-          nameBtn.appendChild(chev);
-          nameBtn.addEventListener("click", function () {
-            openTimbrePicker(track.id, nameBtn);
-          });
-          controls.appendChild(nameBtn);
-
-          var smallControls = document.createElement("div");
-          smallControls.className = "track-small-controls";
-
-          var muteBtn = document.createElement("button");
-          muteBtn.type = "button";
-          muteBtn.className = "mute-btn";
-          muteBtn.addEventListener("click", function () {
-            track.mute = !track.mute;
-            updateTrackBus(track);
-            refreshTrackControls();
-            save();
-          });
-          smallControls.appendChild(muteBtn);
-
-          var deleteBtn = document.createElement("button");
-          deleteBtn.type = "button";
-          deleteBtn.className = "track-delete-btn";
-          deleteBtn.innerHTML =
-            '<svg viewBox="0 0 24 24" aria-hidden="true">' +
-            '<path d="M4 7h16M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2' +
-            'M6.5 7l1 13h9l1-13M10 11v6M14 11v6"/></svg>';
-          var deleteLabel = document.createElement("span");
-          deleteLabel.textContent = "消す";
-          deleteBtn.appendChild(deleteLabel);
-          deleteBtn.addEventListener("click", function () {
-            if (state.tracks.length <= 1) return;
-            if (armedDeleteTrackId !== track.id) {
-              armTrackDelete(track.id);
-              return;
-            }
-            resetArmedTrackDelete();
-            deleteTrack(track.id);
-          });
-          smallControls.appendChild(deleteBtn);
-          controls.appendChild(smallControls);
-
-          var volumeLabel = document.createElement("label");
-          volumeLabel.className = "track-volume";
-          var volumeText = document.createElement("span");
-          volumeText.textContent = "音量";
-          var trackVolumeInput = document.createElement("input");
-          trackVolumeInput.type = "range";
-          trackVolumeInput.min = "0";
-          trackVolumeInput.max = "100";
-          trackVolumeInput.step = "1";
-          trackVolumeInput.setAttribute("aria-label", track.name + "の音量");
-          trackVolumeInput.addEventListener("input", function () {
-            track.vol = Number(trackVolumeInput.value) / 100;
-            updateTrackBus(track);
-            save();
-          });
-          volumeLabel.appendChild(volumeText);
-          volumeLabel.appendChild(trackVolumeInput);
-          controls.appendChild(volumeLabel);
-
-          var blocksWrap = document.createElement("div");
-          blocksWrap.className = "pattern-blocks";
-          var block = document.createElement("button");
-          block.type = "button";
-          block.className = "pattern-block selected";
-          var letter = document.createElement("span");
-          letter.className = "block-letter";
-          letter.setAttribute("aria-hidden", "true");
-          var preview = document.createElement("span");
-          preview.className = "mini-preview";
-          preview.setAttribute("aria-hidden", "true");
-          var playhead = document.createElement("span");
-          playhead.className = "block-playhead";
-          playhead.setAttribute("aria-hidden", "true");
-          block.appendChild(letter);
-          block.appendChild(preview);
-          block.appendChild(playhead);
-          block.addEventListener("click", function () {
-            openEditor(track.id, block);
-          });
-          blocksWrap.appendChild(block);
-          var blockRef = { button: block, preview: preview, playhead: playhead, letter: letter };
-
-          row.appendChild(controls);
-          row.appendChild(blocksWrap);
-          row.addEventListener("click", function (event) {
-            if (event.target.closest("button, input, label")) return;
-            openEditor(track.id, nameBtn);
-          });
-          trackList.appendChild(row);
-          trackEls[track.id] = {
-            row: row,
-            nameBtn: nameBtn,
-            nameText: nameText,
-            muteBtn: muteBtn,
-            deleteBtn: deleteBtn,
-            deleteLabel: deleteLabel,
-            volumeInput: trackVolumeInput,
-            block: blockRef
-          };
+          trackList.appendChild(createTrackRow(track).row);
         });
       }
 
@@ -3475,48 +3480,125 @@
       /* ---------- 小節の並び ---------- */
       var barEls = [];
       var timelineHoldUntil = 0;
+      // 選択中・再生中として光らせているカード。表示の更新は関係する
+      // カードだけに絞る（長い曲でも、拍が進むたびに全カードを触らない）
+      var shownSelectedCard = null;
+      var shownPlayingCard = null;
+      var shownBarCount = -1;
 
       function barLabel(bar) {
         return (bar + 1) + "小節目";
       }
-      function renderBarPreview(bar) {
+      // 小節カードの見本の1行分（色の点＋16マス）を作る
+      function createBarPreviewRow() {
+        var row = document.createElement("span");
+        row.className = "bar-row";
+        var dot = document.createElement("span");
+        dot.className = "bar-dot";
+        row.appendChild(dot);
+        var cellsWrap = document.createElement("span");
+        cellsWrap.className = "bar-cells";
+        var cells = [];
+        for (var step = 0; step < STEPS; step++) {
+          var cell = document.createElement("span");
+          cell.className = "bar-cell";
+          cellsWrap.appendChild(cell);
+          cells.push(cell);
+        }
+        row.appendChild(cellsWrap);
+        return { row: row, cells: cells, mask: null, color: null };
+      }
+      // 小節カードの見本を今の音に合わせる。行とマスの部品は使い回し、
+      // 光り方が変わったマスだけ直す。onlyTrackId を渡すと、その
+      // トラックの行だけを見る（トラックを足す・音色を変えるとき用）
+      function renderBarPreview(bar, onlyTrackId) {
         var refs = barEls[bar];
         if (!refs) return;
         var pattern = patternForBar(bar);
-        refs.preview.innerHTML = "";
         refs.preview.classList.toggle("compact", state.tracks.length > 6);
         refs.preview.classList.toggle("compact2", state.tracks.length > 9);
-        state.tracks.forEach(function (track) {
-          var onSteps = {};
+        var seen = {};
+        state.tracks.forEach(function (track, index) {
+          seen[track.id] = true;
+          if (onlyTrackId && track.id !== onlyTrackId) return;
+          // 16マスのうち光る場所を、ビットの並びで持つ
+          var mask = 0;
           notesOf(pattern, track.id).forEach(function (note) {
             var firstStep = Math.floor(note.tick / TICKS_PER_STEP);
             // 音階のある音は、長く伸びている分も光らせる
             var lastStep = isDrumType(track.type) ? firstStep
               : Math.min(STEPS - 1,
-                  Math.ceil((note.tick + noteLengthTicks(note)) / TICKS_PER_STEP) - 1);
+                  Math.ceil((note.tick + noteLengthTicks(note)) /
+                    TICKS_PER_STEP) - 1);
             for (var step = firstStep; step <= lastStep; step++) {
-              onSteps[step] = true;
+              mask |= (1 << step);
             }
           });
-          var row = document.createElement("span");
-          row.className = "bar-row";
-          row.style.setProperty("--row-color", track.color);
-          var dot = document.createElement("span");
-          dot.className = "bar-dot";
-          row.appendChild(dot);
-          var cells = document.createElement("span");
-          cells.className = "bar-cells";
-          for (var step = 0; step < STEPS; step++) {
-            var cell = document.createElement("span");
-            cell.className = "bar-cell" + (onSteps[step] ? " on" : "");
-            cells.appendChild(cell);
+          var rowRefs = refs.previewRows[track.id];
+          if (!rowRefs) {
+            rowRefs = createBarPreviewRow();
+            refs.previewRows[track.id] = rowRefs;
           }
-          row.appendChild(cells);
-          refs.preview.appendChild(row);
+          // トラックの並び順に合わせて、行の場所をそろえる
+          var atIndex = refs.preview.children[index] || null;
+          if (atIndex !== rowRefs.row) {
+            refs.preview.insertBefore(rowRefs.row, atIndex);
+          }
+          if (rowRefs.color !== track.color) {
+            rowRefs.color = track.color;
+            rowRefs.row.style.setProperty("--row-color", track.color);
+          }
+          if (rowRefs.mask !== mask) {
+            var changed = rowRefs.mask === null
+              ? (1 << STEPS) - 1 : rowRefs.mask ^ mask;
+            for (var step = 0; step < STEPS; step++) {
+              if (changed & (1 << step)) {
+                rowRefs.cells[step].classList.toggle(
+                  "on", !!(mask & (1 << step)));
+              }
+            }
+            rowRefs.mask = mask;
+          }
+        });
+        if (!onlyTrackId) {
+          // 消えたトラックの行を取り除く
+          Object.keys(refs.previewRows).forEach(function (id) {
+            if (!seen[id]) {
+              refs.previewRows[id].row.remove();
+              delete refs.previewRows[id];
+            }
+          });
+        }
+      }
+      // 音を置く・消すとき、その小節の見本だけ直す。
+      // 同じ中身をほかの小節でも使っていたら、そちらも合わせる
+      function updateBarPreview(bar) {
+        var patternId = state.song[bar];
+        if (!patternId) {
+          renderBarPreview(bar);
+          return;
+        }
+        state.song.forEach(function (id, index) {
+          if (id === patternId) renderBarPreview(index);
         });
       }
-      function updateBarPreview(bar) {
-        renderBarPreview(bar);
+      // トラックを足す・音色を変えるとき、全カードのその行だけ直す
+      function refreshBarPreviewTrack(trackId) {
+        for (var bar = 0; bar < barEls.length; bar++) {
+          renderBarPreview(bar, trackId);
+        }
+      }
+      // トラックを消すとき、全カードからその行だけ取り除く
+      function removeBarPreviewTrack(trackId) {
+        barEls.forEach(function (refs) {
+          refs.preview.classList.toggle("compact", state.tracks.length > 6);
+          refs.preview.classList.toggle("compact2", state.tracks.length > 9);
+          var rowRefs = refs.previewRows[trackId];
+          if (rowRefs) {
+            rowRefs.row.remove();
+            delete refs.previewRows[trackId];
+          }
+        });
       }
       function refreshBarTools() {
         deleteBtn.disabled = state.song.length <= 1;
@@ -3524,83 +3606,173 @@
         addBtn.disabled = full;
         duplicateBtn.disabled = full;
       }
-      function refreshTimelineState() {
-        barCount.textContent = "全" + state.song.length + "小節";
-        barEls.forEach(function (refs, bar) {
-          var selected = bar === state.selectedBar;
-          var playing = isPlaying && bar === shownBar && shownStep >= 0;
-          refs.card.classList.toggle("selected", selected);
-          refs.card.classList.toggle("playing", playing);
-          refs.main.setAttribute("aria-pressed", selected ? "true" : "false");
-          refs.main.setAttribute(
-            "aria-label",
-            barLabel(bar) + "を直す" + (selected ? "（今直している）" : "")
-          );
-          refs.playhead.style.left = playing
-            ? ((shownStep + 0.5) / STEPS * 100) + "%"
-            : "0%";
-        });
-        refreshBarTools();
+      // カード1枚の、選択中・再生中の見た目と読み上げを今の状態に合わせる
+      function refreshBarCardState(refs) {
+        if (!refs) return;
+        var bar = refs.bar;
+        var selected = bar === state.selectedBar;
+        var playing = isPlaying && bar === shownBar && shownStep >= 0;
+        refs.card.classList.toggle("selected", selected);
+        refs.card.classList.toggle("playing", playing);
+        refs.main.setAttribute("aria-pressed", selected ? "true" : "false");
+        refs.main.setAttribute(
+          "aria-label",
+          barLabel(bar) + "を直す" + (selected ? "（今直している）" : "")
+        );
+        refs.playhead.style.left = playing
+          ? ((shownStep + 0.5) / STEPS * 100) + "%"
+          : "0%";
       }
+      function refreshTimelineState() {
+        if (shownBarCount !== state.song.length) {
+          shownBarCount = state.song.length;
+          barCount.textContent = "全" + state.song.length + "小節";
+          refreshBarTools();
+        }
+        var selectedCard = barEls[state.selectedBar] || null;
+        var playingCard = isPlaying && shownStep >= 0
+          ? (barEls[shownBar] || null) : null;
+        // 前に光らせていたカードは、関係なくなったら戻す
+        if (shownSelectedCard && shownSelectedCard !== selectedCard) {
+          refreshBarCardState(shownSelectedCard);
+        }
+        if (shownPlayingCard && shownPlayingCard !== playingCard) {
+          refreshBarCardState(shownPlayingCard);
+        }
+        shownSelectedCard = selectedCard;
+        shownPlayingCard = playingCard;
+        refreshBarCardState(selectedCard);
+        if (playingCard && playingCard !== selectedCard) {
+          refreshBarCardState(playingCard);
+        }
+      }
+      // カードの番号表示を、今の場所に合わせる
+      function renumberBarCard(refs, bar) {
+        if (refs.bar === bar) return;
+        refs.bar = bar;
+        refs.card.dataset.bar = String(bar);
+        refs.numberText.nodeValue = String(bar + 1);
+        refs.play.setAttribute("aria-label", barLabel(bar) + "から再生する");
+        refreshBarCardState(refs);
+      }
+      function renumberBarCards(from, to) {
+        var start = Math.max(0, from);
+        var end = Math.min(barEls.length - 1, to);
+        for (var bar = start; bar <= end; bar++) {
+          renumberBarCard(barEls[bar], bar);
+        }
+      }
+      // 小節カードを1枚作る。押したときの行き先は、作ったときの番号
+      // ではなく今の場所（refs.bar）で決まるので、並びが変わっても
+      // カードを作り直さずに使い回せる
+      function createBarCard() {
+        var card = document.createElement("div");
+        card.className = "bar-card";
+
+        var main = document.createElement("button");
+        main.type = "button";
+        main.className = "bar-main";
+        main.title = "押すとこの小節を直せるよ。長押しして横にずらすと移動できるよ";
+        var number = document.createElement("span");
+        number.className = "bar-number";
+        var numberText = document.createTextNode("");
+        number.appendChild(numberText);
+        var unit = document.createElement("small");
+        unit.textContent = "小節目";
+        number.appendChild(unit);
+        var preview = document.createElement("span");
+        preview.className = "bar-preview";
+        preview.setAttribute("aria-hidden", "true");
+        main.appendChild(number);
+        main.appendChild(preview);
+
+        var playhead = document.createElement("span");
+        playhead.className = "bar-playhead";
+        playhead.setAttribute("aria-hidden", "true");
+
+        var play = document.createElement("button");
+        play.type = "button";
+        play.className = "bar-play";
+        play.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l13-7.5z"/></svg>';
+
+        var refs = {
+          card: card, main: main, preview: preview, playhead: playhead,
+          play: play, numberText: numberText, previewRows: {},
+          bar: -1, patternId: null, shift: 0
+        };
+        main.addEventListener("click", function () {
+          selectBar(refs.bar);
+        });
+        // キーボードでは Alt＋左右で小節を移動できる
+        main.addEventListener("keydown", function (event) {
+          if (!event.altKey) return;
+          if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+          event.preventDefault();
+          var to = refs.bar + (event.key === "ArrowLeft" ? -1 : 1);
+          if (moveBar(refs.bar, to) && barEls[to]) {
+            barEls[to].main.focus({ preventScroll: true });
+          }
+        });
+        play.addEventListener("click", function () {
+          playFromBar(refs.bar);
+        });
+
+        card.appendChild(main);
+        card.appendChild(playhead);
+        card.appendChild(play);
+        return refs;
+      }
+      // 小節を1つ足したとき、その場所にカードを1枚差し込むだけにする
+      function insertBarCard(bar) {
+        var refs = createBarCard();
+        refs.patternId = state.song[bar];
+        barEls.splice(bar, 0, refs);
+        timeline.insertBefore(refs.card, timeline.children[bar] || null);
+        renumberBarCards(bar, barEls.length - 1);
+        renderBarPreview(bar);
+        return refs;
+      }
+      // 小節を1つ消したとき、そのカードだけ取り除く
+      function removeBarCard(bar) {
+        var refs = barEls[bar];
+        if (!refs) return;
+        barEls.splice(bar, 1);
+        refs.card.remove();
+        renumberBarCards(bar, barEls.length - 1);
+      }
+      // 曲全体が替わるとき（元に戻す・プロジェクトを開くなど）。
+      // 今あるカードを小節の中身ごとに取っておき、同じ中身の小節には
+      // 同じカードを使い回す。変わった見本のマスだけ直すので、
+      // 長い曲でも全カードを作り直さない
       function renderTimeline() {
-        var scrollLeft = timeline.scrollLeft;
-        timeline.innerHTML = "";
-        barEls = [];
-        state.song.forEach(function (patternId, bar) {
-          var card = document.createElement("div");
-          card.className = "bar-card";
-          card.dataset.bar = String(bar);
-
-          var main = document.createElement("button");
-          main.type = "button";
-          main.className = "bar-main";
-          main.title = "押すとこの小節を直せるよ。長押しして横にずらすと移動できるよ";
-          var number = document.createElement("span");
-          number.className = "bar-number";
-          number.appendChild(document.createTextNode(String(bar + 1)));
-          var unit = document.createElement("small");
-          unit.textContent = "小節目";
-          number.appendChild(unit);
-          var preview = document.createElement("span");
-          preview.className = "bar-preview";
-          preview.setAttribute("aria-hidden", "true");
-          main.appendChild(number);
-          main.appendChild(preview);
-          main.addEventListener("click", function () {
-            selectBar(bar);
+        var reusable = {};
+        barEls.forEach(function (refs) {
+          if (!refs.patternId) return;
+          (reusable[refs.patternId] ||
+            (reusable[refs.patternId] = [])).push(refs);
+        });
+        var nextEls = [];
+        state.song.forEach(function (patternId) {
+          var queue = reusable[patternId];
+          var refs = queue && queue.length ? queue.shift() : createBarCard();
+          refs.patternId = patternId;
+          nextEls.push(refs);
+        });
+        Object.keys(reusable).forEach(function (patternId) {
+          reusable[patternId].forEach(function (refs) {
+            refs.card.remove();
           });
-          // キーボードでは Alt＋左右で小節を移動できる
-          main.addEventListener("keydown", function (event) {
-            if (!event.altKey) return;
-            if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
-            event.preventDefault();
-            var to = bar + (event.key === "ArrowLeft" ? -1 : 1);
-            if (moveBar(bar, to) && barEls[to]) {
-              barEls[to].main.focus({ preventScroll: true });
-            }
-          });
-
-          var playhead = document.createElement("span");
-          playhead.className = "bar-playhead";
-          playhead.setAttribute("aria-hidden", "true");
-
-          var play = document.createElement("button");
-          play.type = "button";
-          play.className = "bar-play";
-          play.setAttribute("aria-label", barLabel(bar) + "から再生する");
-          play.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l13-7.5z"/></svg>';
-          play.addEventListener("click", function () {
-            playFromBar(bar);
-          });
-
-          card.appendChild(main);
-          card.appendChild(playhead);
-          card.appendChild(play);
-          timeline.appendChild(card);
-          barEls.push({ card: card, main: main, preview: preview, playhead: playhead });
+        });
+        barEls = nextEls;
+        barEls.forEach(function (refs, bar) {
+          // すでに合っているカードは動かさない（スクロール位置や
+          // フォーカスがずれないように）
+          if (timeline.children[bar] !== refs.card) {
+            timeline.insertBefore(refs.card, timeline.children[bar] || null);
+          }
+          renumberBarCard(refs, bar);
           renderBarPreview(bar);
         });
-        timeline.scrollLeft = scrollLeft;
         refreshTimelineState();
       }
       function scrollBarIntoView(bar, force) {
@@ -3716,7 +3888,7 @@
         state.patterns[id] = blankPattern(state.tracks);
         state.song.push(id);
         extendPlaybackIfEnded();
-        renderTimeline();
+        insertBarCard(state.song.length - 1);
         selectBar(state.song.length - 1, { scroll: true });
       }
       function duplicateBar() {
@@ -3728,7 +3900,7 @@
         adjustPlaybackForInsert(index);
         state.song.splice(index, 0, id);
         extendPlaybackIfEnded();
-        renderTimeline();
+        insertBarCard(index);
         selectBar(index, { scroll: true });
       }
       function deleteBar() {
@@ -3740,7 +3912,7 @@
         state.song.splice(index, 1);
         if (state.song.indexOf(removedId) === -1) delete state.patterns[removedId];
         state.selectedBar = Math.min(index, state.song.length - 1);
-        renderTimeline();
+        removeBarCard(index);
         selectBar(state.selectedBar, { force: true });
         refreshPlaybackDisplay();
       }
@@ -3778,7 +3950,11 @@
         var movedId = state.song.splice(from, 1)[0];
         state.song.splice(to, 0, movedId);
         state.selectedBar = to;
-        renderTimeline();
+        var movedRefs = barEls.splice(from, 1)[0];
+        barEls.splice(to, 0, movedRefs);
+        movedRefs.card.remove();
+        timeline.insertBefore(movedRefs.card, timeline.children[to] || null);
+        renumberBarCards(Math.min(from, to), Math.max(from, to));
         selectBar(to, { force: true });
         refreshPlaybackDisplay();
         return true;
@@ -3803,20 +3979,27 @@
       }
       function applyBarDragShift() {
         var slot = barDrag.slot;
-        barEls.forEach(function (refs, bar) {
+        // 前の行き先と今の行き先の間にあるカードだけ、ずらし直す
+        var lo = Math.min(barDrag.from, barDrag.prevTarget, barDrag.target);
+        var hi = Math.max(barDrag.from, barDrag.prevTarget, barDrag.target);
+        for (var bar = lo; bar <= hi; bar++) {
+          if (bar === barDrag.from) continue;
           var shift = 0;
-          if (bar !== barDrag.from) {
-            if (barDrag.target > barDrag.from &&
-                bar > barDrag.from && bar <= barDrag.target) {
-              shift = -slot;
-            } else if (barDrag.target < barDrag.from &&
-                bar >= barDrag.target && bar < barDrag.from) {
-              shift = slot;
-            }
+          if (barDrag.target > barDrag.from &&
+              bar > barDrag.from && bar <= barDrag.target) {
+            shift = -slot;
+          } else if (barDrag.target < barDrag.from &&
+              bar >= barDrag.target && bar < barDrag.from) {
+            shift = slot;
           }
-          refs.card.style.transform =
-            shift ? "translateX(" + shift + "px)" : "";
-        });
+          var refs = barEls[bar];
+          if (refs && refs.shift !== shift) {
+            refs.shift = shift;
+            refs.card.style.transform =
+              shift ? "translateX(" + shift + "px)" : "";
+          }
+        }
+        barDrag.prevTarget = barDrag.target;
       }
       function updateBarDrag(clientX) {
         if (!barDrag) return;
@@ -3891,6 +4074,7 @@
           pointerId: pending.pointerId,
           from: from,
           target: from,
+          prevTarget: from,
           startX: pending.startX,
           startScrollLeft: timeline.scrollLeft,
           rect: pending.rect,
@@ -3921,10 +4105,17 @@
         barDrag.clone.remove();
         barDrag.label.remove();
         timeline.classList.remove("bar-dragging");
-        barEls.forEach(function (refs) {
+        var lo = Math.min(from, target);
+        var hi = Math.max(from, target);
+        for (var bar = lo; bar <= hi; bar++) {
+          var refs = barEls[bar];
+          if (!refs) continue;
           refs.card.classList.remove("drag-source", "pressing");
-          refs.card.style.transform = "";
-        });
+          if (refs.shift) {
+            refs.shift = 0;
+            refs.card.style.transform = "";
+          }
+        }
         try {
           timeline.releasePointerCapture(barDrag.pointerId);
         } catch (error) {
@@ -4091,10 +4282,11 @@
           if (!state.patterns[id].notes) state.patterns[id].notes = {};
           state.patterns[id].notes[track.id] = [];
         });
-        buildTrackList();
-        renderAllPreviews();
+        resetArmedTrackDelete();
+        trackList.appendChild(createTrackRow(track).row);
+        renderTrackPreview(track.id);
         refreshTrackControls();
-        renderTimeline();
+        refreshBarPreviewTrack(track.id);
         refreshAddTrackButton();
         save();
         openEditor(track.id, addTrackBtn, { timbreOpen: true });
@@ -4167,10 +4359,10 @@
         if (!keepName) track.name = uniqueTrackName(newType, track.id);
         track.color = pickTrackColor(newType, track.id, track.color);
         normalizeTrackNotes(track);
-        buildTrackList();
-        renderAllPreviews();
+        resetArmedTrackDelete();
+        renderTrackPreview(track.id);
         refreshTrackControls();
-        renderTimeline();
+        refreshBarPreviewTrack(track.id);
         if (editorOpen) {
           lastEditorOpener = trackEls[track.id].nameBtn;
           var scrollTop = editorBody.scrollTop;
@@ -4392,10 +4584,14 @@
           if (state.patterns[id].notes) delete state.patterns[id].notes[trackId];
         });
         dropTrackBus(trackId);
-        buildTrackList();
-        renderAllPreviews();
+        resetArmedTrackDelete();
+        var removedRefs = trackEls[trackId];
+        if (removedRefs) {
+          removedRefs.row.remove();
+          delete trackEls[trackId];
+        }
         refreshTrackControls();
-        renderTimeline();
+        removeBarPreviewTrack(trackId);
         refreshAddTrackButton();
         save();
         // 消えた場所の近くに残るよう、代わりに来たトラックへ移る

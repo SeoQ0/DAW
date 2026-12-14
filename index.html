@@ -107,16 +107,32 @@
       .top-bpm {
         flex: 0 0 auto;
         display: flex;
-        align-items: baseline;
+        align-items: center;
         gap: 5px;
       }
+      /* 上のBPMは、そのまま数字を打って変えられる入力欄 */
       .bpm-value {
-        min-width: 3ch;
-        text-align: right;
+        width: 68px;
+        height: 44px;
+        padding: 4px 6px;
+        border: 1.5px solid var(--line);
+        border-radius: 999px;
+        background: var(--panel-2);
+        color: var(--text);
+        text-align: center;
         font-family: ui-monospace, "SF Mono", Menlo, monospace;
-        font-size: 22px;
+        font-size: 20px;
         font-weight: 700;
         font-variant-numeric: tabular-nums;
+        appearance: textfield;
+        -moz-appearance: textfield;
+      }
+      .bpm-value::-webkit-outer-spin-button,
+      .bpm-value::-webkit-inner-spin-button,
+      .bpm-number::-webkit-outer-spin-button,
+      .bpm-number::-webkit-inner-spin-button {
+        -webkit-appearance: none;
+        margin: 0;
       }
       .bpm-unit {
         color: var(--sub);
@@ -556,8 +572,8 @@
       .mini-step.on { background: var(--track-color); }
       .mini-note {
         position: absolute;
-        width: 9px;
-        height: 9px;
+        width: 7px;
+        height: 7px;
         border-radius: 50%;
         background: var(--track-color);
         transform: translate(-50%, -50%);
@@ -1326,6 +1342,23 @@
         font-size: 18px;
         font-weight: 900;
       }
+      /* 設定のBPMも、数字をそのまま打てる入力欄 */
+      .bpm-number {
+        width: 104px;
+        height: 48px;
+        padding: 6px 10px;
+        border: 1.5px solid var(--line);
+        border-radius: 12px;
+        background: var(--panel-3);
+        color: var(--text);
+        text-align: center;
+        font-family: ui-monospace, "SF Mono", Menlo, monospace;
+        font-size: 20px;
+        font-weight: 700;
+        font-variant-numeric: tabular-nums;
+        appearance: textfield;
+        -moz-appearance: textfield;
+      }
       .settings-actions {
         display: grid;
         gap: 10px;
@@ -1457,7 +1490,7 @@
       @media (max-width: 640px) {
         .topbar-inner { gap: 8px; padding: 8px 10px; }
         .top-title { font-size: 17px; }
-        .bpm-value { font-size: 19px; }
+        .bpm-value { width: 60px; font-size: 18px; }
         .bpm-unit { display: none; }
         .grid-pill { padding-inline: 9px; gap: 5px; }
         .grid-pill-label { font-size: 14px; }
@@ -1522,9 +1555,9 @@
           <span id="gridPillLabel" class="grid-pill-label">16分</span>
           <span id="gridPillTriplet" class="grid-pill-triplet">3連符オフ</span>
         </button>
-        <div class="top-bpm" aria-label="速さ">
-          <span class="bpm-value" id="topBpm">120</span>
-          <span class="bpm-unit">BPM</span>
+        <div class="top-bpm">
+          <input class="bpm-value" id="topBpm" type="number" inputmode="numeric" min="40" max="240" step="1" value="120" aria-label="速さ（BPM）。数字をそのまま打って変えられるよ" title="速さ（BPM）。数字をそのまま打てるよ" />
+          <span class="bpm-unit" aria-hidden="true">BPM</span>
         </div>
         <button id="settingsBtn" class="settings-btn" type="button" aria-haspopup="dialog" aria-expanded="false">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M19 7h1M4 17h3M13 17h7"/><circle cx="16" cy="7" r="2.4"/><circle cx="10" cy="17" r="2.4"/></svg>
@@ -1535,7 +1568,7 @@
 
     <main>
       <p id="loadError" class="load-error" role="alert" hidden>前の曲を読めませんでした</p>
-      <p class="hint">小節を押すと、その小節を直せるよ。▶を押すと、その小節から鳴るよ。トラックの名前を押すと音色が変えられて、右のマスを押すと画面いっぱいに直す画面が出るよ。直す画面の見出し横の「…」に音色と「トラックを消す」が入っているよ。直す画面では「16分」の横の＋で細かい音が置けて、虫めがねや2本指でマスの大きさが変わるよ。上の「16分」は今の細かさで、押すと3連符に切り替わるよ。</p>
+      <p class="hint">小節を押すと、その小節を直せるよ。▶を押すと、その小節から鳴るよ。トラックの名前を押すと音色が変えられて、右のマスを押すと画面いっぱいに直す画面が出るよ。直す画面の見出し横の「…」に音色と「トラックを消す」が入っているよ。直す画面では「16分」の横の＋で細かい音が置けて、虫めがねや2本指でマスの大きさが変わるよ。上の「16分」は今の細かさで、押すと3連符に切り替わるよ。上の数字は速さ（BPM）で、押してそのまま打って変えられるよ。音の高さは3オクターブ分あって、直す画面で縦にずらすと高い音も低い音も置けるよ。</p>
 
       <div class="timeline-head">
         <h2>小節の並び</h2>
@@ -1628,10 +1661,11 @@
           <div class="setting-field">
             <div class="setting-label-row">
               <label for="bpm">速さ</label>
-              <output class="setting-value" id="bpmValue" for="bpm">120</output>
-              <span class="bpm-unit">BPM</span>
+              <input class="bpm-number" id="bpmNumber" type="number" inputmode="numeric" min="40" max="240" step="1" value="120" aria-label="速さ（BPM）を数字で打つ" />
+              <span class="bpm-unit" aria-hidden="true">BPM</span>
             </div>
-            <input id="bpm" type="range" min="60" max="180" step="1" value="120" />
+            <input id="bpm" type="range" min="40" max="240" step="1" value="120" />
+            <p class="setting-hint">数字をそのまま打っても変えられるよ（40〜240）。再生中でも、次の音から新しい速さになるよ。</p>
           </div>
           <div class="setting-field">
             <div class="setting-label-row">
@@ -1736,6 +1770,14 @@
       }
       var ZOOM_MIN = -2;
       var ZOOM_MAX = 2;
+      // 速さ（BPM）の範囲。数字で打っても、つまみで動かしても、ここに収める
+      var BPM_MIN = 40;
+      var BPM_MAX = 240;
+      function clampBpm(value) {
+        return typeof value === "number" && isFinite(value)
+          ? Math.min(BPM_MAX, Math.max(BPM_MIN, Math.round(value)))
+          : null;
+      }
       var SAVE_KEY = "web-daw-v1";
       var BACKUP_KEY = "web-daw-v1-backup";
       var BEFORE_V3_KEY = "web-daw-before-v3";
@@ -1750,13 +1792,15 @@
         rim:     { name: "リムショット",   color: "#cfd8e3", vol: 0.8,  drum: true },
         shaker:  { name: "シェイカー",     color: "#f7e463", vol: 0.7,  drum: true },
         cowbell: { name: "カウベル",       color: "#e0aa3e", vol: 0.75, drum: true },
-        synth:   { name: "シンセ",         color: "#35d07f", vol: 0.75, topMidi: 72 },
-        bass:    { name: "ベース",         color: "#ff9f43", vol: 0.9,  topMidi: 48 },
-        epiano:  { name: "エレピ",         color: "#ffd7ba", vol: 0.8,  topMidi: 72 },
-        bell:    { name: "ベル",           color: "#f1c0e8", vol: 0.75, topMidi: 72 },
-        pad:     { name: "パッド",         color: "#8ec5ff", vol: 0.8,  topMidi: 60 },
-        lead:    { name: "リード",         color: "#ff4d8d", vol: 0.75, topMidi: 72 },
-        pluck:   { name: "プラック",       color: "#b6f09c", vol: 0.8,  topMidi: 72 }
+        // 音階のある音は、ドからドまで3オクターブ分（37行）置ける。
+        // 昔の1オクターブは真ん中にあるので、置いてある音はずれない
+        synth:   { name: "シンセ",         color: "#35d07f", vol: 0.75, lowMidi: 48, highMidi: 84 },
+        bass:    { name: "ベース",         color: "#ff9f43", vol: 0.9,  lowMidi: 24, highMidi: 60 },
+        epiano:  { name: "エレピ",         color: "#ffd7ba", vol: 0.8,  lowMidi: 48, highMidi: 84 },
+        bell:    { name: "ベル",           color: "#f1c0e8", vol: 0.75, lowMidi: 48, highMidi: 84 },
+        pad:     { name: "パッド",         color: "#8ec5ff", vol: 0.8,  lowMidi: 36, highMidi: 72 },
+        lead:    { name: "リード",         color: "#ff4d8d", vol: 0.75, lowMidi: 48, highMidi: 84 },
+        pluck:   { name: "プラック",       color: "#b6f09c", vol: 0.8,  lowMidi: 48, highMidi: 84 }
       };
       var TRACK_COLORS = ["#ff4d8d", "#57e6d9", "#8ec5ff", "#f7e463",
                           "#b6f09c", "#e05a8a", "#cfd8e3", "#ffa8a8",
@@ -1766,18 +1810,21 @@
       function isDrumType(type) {
         return !!(TYPES[type] && TYPES[type].drum);
       }
-      // 音の高さが無い音（ドラムから変えたとき）は、この高さで鳴らす
+      // 音の高さが無い音（ドラムから変えたとき）は、この高さで鳴らす。
+      // 昔の既定の高さのまま（真ん中の1オクターブの中）
       function defaultMidi(type) {
-        return TYPES[type].topMidi - 5;
+        return TYPES[type].highMidi - 17;
       }
       // 高さを、選んだ音色で置ける範囲にオクターブ単位で寄せる。
-      // 音の名前（ド・レ・ミ…）は変わらないので、戻すと元の高さに戻る
+      // 範囲の中の音はそのまま。外の音だけ、音の名前（ド・レ・ミ…）を
+      // 変えずに範囲の中へ移す
       function normalizeMidi(midi, type) {
-        var top = TYPES[type].topMidi;
+        var low = TYPES[type].lowMidi;
+        var high = TYPES[type].highMidi;
         if (typeof midi !== "number" || !isFinite(midi)) return defaultMidi(type);
         var value = Math.round(midi);
-        while (value > top) value -= 12;
-        while (value < top - 12) value += 12;
+        while (value > high) value -= 12;
+        while (value < low) value += 12;
         return value;
       }
       function playableMidi(note, track) {
@@ -1874,13 +1921,24 @@
         sortNotes(list);
         return true;
       }
-      // 上から高いド(C5=72) → 低いド(C4=60)
-      var NOTE_NAMES = ["ド", "シ", "ラ#", "ラ", "ソ#", "ソ", "ファ#", "ファ", "ミ", "レ#", "レ", "ド#", "ド"];
+      // 音の名前は高さから決める。ド(C)から半音ずつ並んでいる
+      var PITCH_NAMES = ["ド", "ド#", "レ", "レ#", "ミ", "ファ",
+                         "ファ#", "ソ", "ソ#", "ラ", "ラ#", "シ"];
+      function pitchClass(midi) {
+        return ((midi % 12) + 12) % 12;
+      }
+      function pitchName(midi) {
+        return PITCH_NAMES[pitchClass(midi)];
+      }
+      // ピアノの黒い鍵盤にあたる音
+      function isBlackKey(midi) {
+        var pc = pitchClass(midi);
+        return pc === 1 || pc === 3 || pc === 6 || pc === 8 || pc === 10;
+      }
       function midiCode(midi) {
         var names = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"];
-        return names[midi % 12] + (Math.floor(midi / 12) - 1);
+        return names[pitchClass(midi)] + (Math.floor(midi / 12) - 1);
       }
-      var BLACK_ROWS = { 2: true, 4: true, 6: true, 9: true, 11: true };
 
       function trackById(id) {
         for (var i = 0; i < state.tracks.length; i++) {
@@ -2041,7 +2099,8 @@
         if (track.id === "melody" && Array.isArray(source.melody)) rows = source.melody;
         if (!rows && isRecord(source.tracks)) rows = source.tracks[track.id];
         if (!Array.isArray(rows) || rows.length !== 13 || !rows.every(isBoolRow)) return null;
-        var top = TYPES[track.type].topMidi;
+        // 昔の13行は、今の範囲の真ん中の1オクターブだった
+        var top = TYPES[track.type].highMidi - 12;
         rows.forEach(function (row, index) {
           row.forEach(function (on, step) {
             if (on) result.push({ tick: step * TICKS_PER_STEP, midi: top - index, lenTicks: TICKS_PER_STEP });
@@ -2101,9 +2160,8 @@
         });
       }
       function readBpm(value, fallback) {
-        return typeof value === "number" && isFinite(value)
-          ? Math.min(180, Math.max(60, Math.round(value)))
-          : fallback;
+        var clamped = clampBpm(value);
+        return clamped === null ? fallback : clamped;
       }
       function readVolume(value, fallback) {
         return typeof value === "number" && isFinite(value)
@@ -2775,7 +2833,7 @@
       /* ---------- 画面の部品 ---------- */
       var songTitleInput = document.getElementById("songTitle");
       var bpmInput = document.getElementById("bpm");
-      var bpmValue = document.getElementById("bpmValue");
+      var bpmNumberInput = document.getElementById("bpmNumber");
       var volumeInput = document.getElementById("volume");
       var undoBtn = document.getElementById("undoBtn");
       var editorUndoBtn = document.getElementById("editorUndoBtn");
@@ -3115,12 +3173,13 @@
           return;
         }
         preview.className = "mini-preview mini-melody";
-        var top = TYPES[track.type].topMidi;
+        var high = TYPES[track.type].highMidi;
+        var rowCount = high - TYPES[track.type].lowMidi + 1;
         notes.forEach(function (note) {
           var dot = document.createElement("span");
           dot.className = "mini-note";
           dot.style.left = ((note.tick + (note.lenTicks || TICKS_PER_STEP) / 2) / TICKS_PER_BAR * 100) + "%";
-          dot.style.top = ((top - playableMidi(note, track) + 0.5) / 13 * 100) + "%";
+          dot.style.top = ((high - playableMidi(note, track) + 0.5) / rowCount * 100) + "%";
           preview.appendChild(dot);
         });
       }
@@ -3589,7 +3648,9 @@
             editorTimbreOpen = false;
           }
           renderEditor();
-          editorBody.scrollTop = scrollTop;
+          // ドラムから音階のある音に変えたときは、音が見える高さに合わせる
+          if (isDrumType(oldType) && !isDrumType(newType)) centerEditorOnNotes();
+          else editorBody.scrollTop = scrollTop;
           if (closeTimbre) {
             editorMenuBtn.focus({ preventScroll: true });
           } else if (source === "editor") {
@@ -3818,6 +3879,7 @@
       var editorTimbreOpen = false;
       var editorTimbreAutoOpened = false;
       var editorStepEls = [];
+      var editorNoteLabelEls = {}; // 高さ → 左の鍵盤の表示（開いたときの位置合わせ用）
       var lastEditorOpener = null;
       var shownTick = -1;
       var editorNowCol = -2;
@@ -4107,6 +4169,29 @@
         return "translate(" + rect.left + "px," + rect.top + "px) scale(" +
           scaleX + "," + scaleY + ")";
       }
+      // 直す画面の縦の位置を、置いてある音の高さに合わせる。
+      // 音が無ければ範囲の真ん中（昔の1オクターブのあたり）にする
+      function centerEditorOnNotes() {
+        var track = trackById(editorTrackId);
+        if (isDrumType(track.type)) {
+          editorBody.scrollTop = 0;
+          return;
+        }
+        var low = TYPES[track.type].lowMidi;
+        var high = TYPES[track.type].highMidi;
+        var midis = notesOf(selectedPatternData(), track.id)
+          .filter(function (note) { return typeof note.midi === "number"; })
+          .map(function (note) { return playableMidi(note, track); });
+        var target = midis.length
+          ? Math.round((Math.min.apply(null, midis) + Math.max.apply(null, midis)) / 2)
+          : Math.round((low + high) / 2);
+        target = Math.min(high, Math.max(low, target));
+        var label = editorNoteLabelEls[target];
+        if (!label) return;
+        editorBody.scrollTop =
+          label.offsetTop - editorBody.offsetTop -
+          editorBody.clientHeight / 2 + label.offsetHeight / 2;
+      }
       function openEditor(trackId, opener, options) {
         editorTrackId = trackId;
         editorOpen = true;
@@ -4116,6 +4201,9 @@
         refreshTrackControls();
         refreshEditorBarNav();
         renderEditor();
+        // 高さが広いので、置いてある音（無ければ真ん中）が見える位置から始める
+        centerEditorOnNotes();
+        editorBody.scrollLeft = 0;
         editor.classList.add("open");
         editor.setAttribute("aria-hidden", "false");
         if (editorAnimTimer) clearTimeout(editorAnimTimer);
@@ -4199,6 +4287,9 @@
         var track = trackById(editorTrackId);
         var division = currentDivision();
         var cellTicks = currentCellTicks();
+        // 描き直しても、見ていた場所（高さ・時間）がずれないようにする
+        var keepScrollTop = editorBody.scrollTop;
+        var keepScrollLeft = editorBody.scrollLeft;
         resetEditorDelete();
         editorDeleteBtn.style.display = state.tracks.length <= 1 ? "none" : "";
         editor.style.setProperty("--editor-color", track.color);
@@ -4211,6 +4302,7 @@
         editorBody.innerHTML = "";
         editorNowCol = -2;
         editorStepEls = [];
+        editorNoteLabelEls = {};
         for (var i = 0; i < division; i++) editorStepEls.push([]);
 
         function paintCell(element, tick, midi) {
@@ -4323,18 +4415,21 @@
             }
             pianoRoll.appendChild(beatHead);
           }
-          for (var row = 0; row < 13; row++) {
+          // 高いドから低いドまで3オクターブ分。縦にずらして全体を見る
+          var highMidi = TYPES[track.type].highMidi;
+          var rowCount = highMidi - TYPES[track.type].lowMidi + 1;
+          for (var row = 0; row < rowCount; row++) {
             (function (row) {
-              var midi = TYPES[track.type].topMidi - row;
+              var midi = highMidi - row;
               var label = document.createElement("button");
               label.type = "button";
-              label.className = "note-label" + (BLACK_ROWS[row] ? " black-label" : "");
+              label.className = "note-label" + (isBlackKey(midi) ? " black-label" : "");
               label.setAttribute(
                 "aria-label",
-                NOTE_NAMES[row] + "（" + midiCode(midi) + "）の音を聞く"
+                pitchName(midi) + "（" + midiCode(midi) + "）の音を聞く"
               );
               var noteName = document.createElement("span");
-              noteName.textContent = NOTE_NAMES[row];
+              noteName.textContent = pitchName(midi);
               var noteCode = document.createElement("small");
               noteCode.textContent = midiCode(midi);
               label.appendChild(noteName);
@@ -4345,6 +4440,7 @@
                 previewNote(midi, track);
               });
               pianoRoll.appendChild(label);
+              editorNoteLabelEls[midi] = label;
 
               for (var col = 0; col < division; col++) {
                 (function (col) {
@@ -4353,11 +4449,11 @@
                   cell.type = "button";
                   cell.className = "piano-cell" +
                     (tick % 96 === 0 ? " beat-start" : "") +
-                    (BLACK_ROWS[row] ? " black-row-cell" : "") +
-                    (row === 0 || row === 12 ? " c-row-cell" : "");
+                    (isBlackKey(midi) ? " black-row-cell" : "") +
+                    (pitchClass(midi) === 0 ? " c-row-cell" : "");
                   cell.setAttribute(
                     "aria-label",
-                    barLabel(state.selectedBar) + "、" + NOTE_NAMES[row] +
+                    barLabel(state.selectedBar) + "、" + pitchName(midi) +
                     "（" + midiCode(midi) + "）、" + currentGridLabel() +
                     "の" + (col + 1) + "つ目のマス"
                   );
@@ -4379,6 +4475,8 @@
           editorGridCols = division;
         }
         applyViewScale();
+        editorBody.scrollTop = keepScrollTop;
+        editorBody.scrollLeft = keepScrollLeft;
         refreshEditorStep();
       }
       function refreshEditorStep() {
@@ -4643,12 +4741,57 @@
         loopBtn.setAttribute("aria-label", "ループ（" + (state.loop ? "オン" : "オフ") + "）");
         loopState.textContent = state.loop ? "オン" : "オフ";
       }
+      // 速さの表示は3か所（上の数字・設定の数字・設定のつまみ）。
+      // 打っている途中の欄だけは触らない（文字が勝手に変わらないように）
+      function syncBpmControls(except) {
+        bpmInput.value = String(state.bpm);
+        if (except !== bpmNumberInput) bpmNumberInput.value = String(state.bpm);
+        if (except !== topBpm) topBpm.value = String(state.bpm);
+      }
+      // 速さを変える。再生中でも、次の音から新しい速さで鳴る
+      // （再生の予約が、そのつど state.bpm を読んでいるため）
+      function setBpm(value, except) {
+        var next = clampBpm(value);
+        if (next === null) return;
+        state.bpm = next;
+        syncBpmControls(except);
+        save();
+      }
+      function bindBpmNumber(input) {
+        input.addEventListener("focus", function () { input.select(); });
+        input.addEventListener("input", function () {
+          var raw = input.value.trim();
+          if (!raw) return;
+          var value = Number(raw);
+          if (!isFinite(value)) return;
+          // 40より小さい間は打ちかけかもしれないので、まだ変えない。
+          // 範囲の中と、240を超えたとき（240に丸める）はすぐ反映する
+          if (value < BPM_MIN) return;
+          setBpm(value, input);
+        });
+        function commit() {
+          var raw = input.value.trim();
+          var value = Number(raw);
+          // 打ち終わったら範囲に丸めて、欄の数字もそろえる。
+          // 空っぽや読めないときは、今の速さに戻す
+          if (raw && isFinite(value)) setBpm(value);
+          else syncBpmControls();
+        }
+        input.addEventListener("change", commit);
+        input.addEventListener("blur", commit);
+        input.addEventListener("keydown", function (event) {
+          if (event.key === "Enter") {
+            commit();
+            input.blur();
+          }
+        });
+      }
+      bindBpmNumber(topBpm);
+      bindBpmNumber(bpmNumberInput);
       function refreshSongControls() {
         songTitleInput.value = state.title;
         topTitle.textContent = state.title;
-        bpmInput.value = String(state.bpm);
-        bpmValue.textContent = String(state.bpm);
-        topBpm.textContent = String(state.bpm);
+        syncBpmControls();
         volumeInput.value = String(Math.round(state.volume * 100));
         volumeValue.textContent = Math.round(state.volume * 100) + "%";
         refreshLoopButton();
@@ -4667,10 +4810,7 @@
         save();
       });
       bpmInput.addEventListener("input", function () {
-        state.bpm = Number(bpmInput.value);
-        bpmValue.textContent = bpmInput.value;
-        topBpm.textContent = bpmInput.value;
-        save();
+        setBpm(Number(bpmInput.value));
       });
       volumeInput.addEventListener("input", function () {
         state.volume = Number(volumeInput.value) / 100;

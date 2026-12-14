@@ -572,11 +572,11 @@
       .mini-step.on { background: var(--track-color); }
       .mini-note {
         position: absolute;
-        width: 7px;
+        min-width: 7px;
         height: 7px;
-        border-radius: 50%;
+        border-radius: 999px;
         background: var(--track-color);
-        transform: translate(-50%, -50%);
+        transform: translateY(-50%);
       }
       .block-playhead {
         position: absolute;
@@ -899,7 +899,12 @@
         touch-action: none;
         overscroll-behavior: contain;
       }
-      .editor-body button { touch-action: none; }
+      .editor-body button {
+        touch-action: none;
+        -webkit-touch-callout: none;
+        -webkit-user-select: none;
+        user-select: none;
+      }
       .grid-bar {
         flex: 0 0 auto;
         width: min(1120px, 100%);
@@ -1099,7 +1104,53 @@
         background: var(--editor-color);
         box-shadow: inset 0 -3px 0 rgba(0, 0, 0, 0.22), inset 0 2px 0 rgba(255, 255, 255, 0.35);
       }
+      /* 長い音は、頭を濃く、続きを少し薄くして、マスの間もつないで見せる */
+      .piano-cell.note-body {
+        background: color-mix(in srgb, var(--editor-color) 74%, var(--cell));
+        border-radius: 3px;
+      }
+      .piano-cell.note-start.note-continue { border-radius: 7px 3px 3px 7px; }
+      .piano-cell.note-end:not(.note-start) {
+        border-radius: 3px 7px 7px 3px;
+        box-shadow: inset -4px 0 0 rgba(17, 19, 26, 0.38),
+          inset 0 -3px 0 rgba(0, 0, 0, 0.22), inset 0 2px 0 rgba(255, 255, 255, 0.35);
+      }
+      .piano-cell.note-continue::before {
+        content: "";
+        position: absolute;
+        top: 22%;
+        bottom: 22%;
+        left: 100%;
+        width: var(--grid-gap, 4px);
+        background: color-mix(in srgb, var(--editor-color) 74%, var(--cell));
+        pointer-events: none;
+      }
+      .piano-cell.resizing {
+        outline: 2.5px solid #fff;
+        outline-offset: -2.5px;
+        filter: brightness(1.18);
+      }
       .piano-cell:active { transform: scale(0.92); }
+      .piano-cell.resizing:active { transform: none; }
+      /* 長押しで長さを変えている間だけ出す、今の長さの表示 */
+      .note-length-badge {
+        position: absolute;
+        left: 50%;
+        bottom: calc(var(--transport-height) + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)) + 16px);
+        z-index: 80;
+        transform: translateX(-50%);
+        max-width: calc(100% - 24px);
+        padding: 9px 16px;
+        border: 1.5px solid var(--editor-color);
+        border-radius: 999px;
+        background: rgba(16, 22, 35, 0.96);
+        box-shadow: var(--shadow);
+        font-size: 14px;
+        font-weight: 900;
+        text-align: center;
+        pointer-events: none;
+      }
+      .note-length-badge[hidden] { display: none; }
       /* 今の細かさより細かい場所にある音は、右上の点で知らせる。
          粗く戻しても消えたわけではないことが分かるように、白い縁を付ける */
       .drum-pad.off-grid::after, .piano-cell.off-grid::after {
@@ -1568,7 +1619,7 @@
 
     <main>
       <p id="loadError" class="load-error" role="alert" hidden>前の曲を読めませんでした</p>
-      <p class="hint">小節を押すと、その小節を直せるよ。▶を押すと、その小節から鳴るよ。トラックの名前を押すと音色が変えられて、右のマスを押すと画面いっぱいに直す画面が出るよ。直す画面の見出し横の「…」に音色と「トラックを消す」が入っているよ。直す画面では「16分」の横の＋で細かい音が置けて、虫めがねや2本指でマスの大きさが変わるよ。上の「16分」は今の細かさで、押すと3連符に切り替わるよ。上の数字は速さ（BPM）で、押してそのまま打って変えられるよ。音の高さは3オクターブ分あって、直す画面で縦にずらすと高い音も低い音も置けるよ。</p>
+      <p class="hint">小節を押すと、その小節を直せるよ。▶を押すと、その小節から鳴るよ。トラックの名前を押すと音色が変えられて、右のマスを押すと画面いっぱいに直す画面が出るよ。直す画面の見出し横の「…」に音色と「トラックを消す」が入っているよ。直す画面では「16分」の横の＋で細かい音が置けて、虫めがねや2本指でマスの大きさが変わるよ。上の「16分」は今の細かさで、押すと3連符に切り替わるよ。上の数字は速さ（BPM）で、押してそのまま打って変えられるよ。音の高さは3オクターブ分あって、直す画面で縦にずらすと高い音も低い音も置けるよ。音階のある音は、置いた音を長押ししながら横にずらすと長さが変わるよ（スネアなどドラムの音は長くできないよ）。</p>
 
       <div class="timeline-head">
         <h2>小節の並び</h2>
@@ -1642,6 +1693,7 @@
         </div>
       </div>
       <div id="editorBody" class="editor-body"></div>
+      <div id="noteLengthBadge" class="note-length-badge" role="status" aria-live="polite" hidden></div>
     </section>
 
     <div id="settingsBackdrop" class="settings-backdrop" aria-hidden="true"></div>
@@ -1887,10 +1939,57 @@
             (isDrumType(track.type) || note.midi === midi);
         });
       }
+      function noteLengthTicks(note) {
+        return typeof note.lenTicks === "number" && isFinite(note.lenTicks) && note.lenTicks > 0
+          ? note.lenTicks : TICKS_PER_STEP;
+      }
+      // そのマスにかかっている音。マスの中で始まる音を先に、
+      // 無ければ前のマスから長く伸びてきている音を返す
+      function noteAtCell(pattern, track, tick, cellTicks, midi) {
+        if (isDrumType(track.type)) return null;
+        var starts = notesInCell(pattern, track, tick, cellTicks, midi);
+        if (starts.length) return starts[0];
+        var covering = notesOf(pattern, track.id).filter(function (note) {
+          return note.midi === midi && note.tick < tick + cellTicks &&
+            note.tick + noteLengthTicks(note) > tick;
+        });
+        return covering.length ? covering[0] : null;
+      }
+      // 長くできる上限。小節の終わりか、同じ高さの次の音の手前まで
+      function maxNoteLengthTicks(pattern, track, note) {
+        var limit = TICKS_PER_BAR;
+        notesOf(pattern, track.id).forEach(function (other) {
+          if (other !== note && other.midi === note.midi &&
+              other.tick > note.tick && other.tick < limit) {
+            limit = other.tick;
+          }
+        });
+        return Math.max(noteLengthTicks(note), limit - note.tick);
+      }
+      // 長さの言い方。「8分」「16分×3」の形にする
+      function noteLengthText(lenTicks, cellTicks) {
+        var cells = lenTicks / cellTicks;
+        if (cells === 1) return currentGridLabel();
+        var cellText = Math.round(cells * 100) / 100;
+        if (TICKS_PER_BAR % lenTicks === 0) {
+          return (TICKS_PER_BAR / lenTicks) + "分（" +
+            currentGridLabel() + "×" + cellText + "）";
+        }
+        return currentGridLabel() + "×" + cellText;
+      }
       function cellState(pattern, track, tick, cellTicks, midi) {
         var found = notesInCell(pattern, track, tick, cellTicks, midi);
+        var note = isDrumType(track.type) ? null
+          : noteAtCell(pattern, track, tick, cellTicks, midi);
+        var end = note ? note.tick + noteLengthTicks(note) : 0;
         return {
-          on: found.length > 0,
+          on: found.length > 0 || !!note,
+          note: note,
+          // 長い音の頭か、続きか、終わりのマスか
+          start: !!note && note.tick >= tick && note.tick < tick + cellTicks,
+          body: !!note && note.tick < tick,
+          endCell: !!note && end > tick && end <= tick + cellTicks,
+          continues: !!note && end > tick + cellTicks,
           // マスの頭より細かい場所にも音があるときは、点で知らせる
           // （頭にも音があるときも含む。粗く戻して消えたと勘違いしないため）
           offGrid: found.some(function (note) {
@@ -1904,18 +2003,33 @@
         });
       }
       // 光っているマスを押すと、その範囲の音を消す。
+      // 長い音の続きのマスを押したときは、その長い音を消す。
       // 光っていないマスを押すと、マスの頭に音を置く
       function toggleNote(pattern, track, tick, cellTicks, midi) {
         if (!pattern.notes) pattern.notes = {};
         var list = pattern.notes[track.id] || (pattern.notes[track.id] = []);
         var found = notesInCell(pattern, track, tick, cellTicks, midi);
+        if (!found.length && !isDrumType(track.type)) {
+          var covering = noteAtCell(pattern, track, tick, cellTicks, midi);
+          if (covering) found = [covering];
+        }
         if (found.length) {
           pattern.notes[track.id] = list.filter(function (note) {
             return found.indexOf(note) === -1;
           });
           return false;
         }
-        var note = { tick: tick, lenTicks: cellTicks };
+        var lenTicks = cellTicks;
+        if (!isDrumType(track.type)) {
+          // 同じ高さの次の音に重ならない長さで置く
+          list.forEach(function (other) {
+            if (other.midi === midi && other.tick > tick) {
+              lenTicks = Math.min(lenTicks, other.tick - tick);
+            }
+          });
+          lenTicks = Math.max(1, lenTicks);
+        }
+        var note = { tick: tick, lenTicks: lenTicks };
         if (!isDrumType(track.type)) note.midi = midi;
         list.push(note);
         sortNotes(list);
@@ -2593,7 +2707,7 @@
         var gain = ctx.createGain();
         var peak = 0.2 * amount;
         var sustain = 0.12 * amount;
-        var releaseStart = time + Math.max(stepDuration * 0.9, 0.16);
+        var releaseStart = time + Math.max(stepDuration * 0.9, 0.07);
         gain.gain.setValueAtTime(0.001, time);
         gain.gain.exponentialRampToValueAtTime(peak, time + 0.005);
         gain.gain.exponentialRampToValueAtTime(sustain, time + 0.105);
@@ -2624,7 +2738,7 @@
         var gain = ctx.createGain();
         var peak = 0.35 * amount;
         var sustain = peak * 0.7;
-        var releaseStart = time + Math.max(stepDuration * 0.9, 0.18);
+        var releaseStart = time + Math.max(stepDuration * 0.9, 0.09);
         gain.gain.setValueAtTime(0.001, time);
         gain.gain.exponentialRampToValueAtTime(peak, time + 0.005);
         gain.gain.exponentialRampToValueAtTime(sustain, time + 0.155);
@@ -2653,12 +2767,25 @@
         sub.start(time);
         sub.stop(releaseStart + 0.12);
       }
-      function playFM(midi, time, destination, scale, ratio, indexFrom, indexTo, decay, peak, voiceKey, cap) {
+      // エレピとベル。音の長さまで伸ばして、終わったら余韻を残して止める。
+      // 短い音でも少しは余韻が残るので、ぷつっと切れない
+      function playFM(midi, time, stepDuration, destination, scale, ratio, indexFrom, indexTo, decay, peak, sustain, releaseTau, voiceKey, cap) {
         var amount = scale == null ? 1 : scale;
         if (amount <= 0) return;
         var frequency = 440 * Math.pow(2, (midi - 69) / 12);
-        var gain = envGain(time, peak * amount, 0.005, time + decay, destination);
-        claimVoice(voiceKey, cap, time, time + decay, gain);
+        var hold = Math.max(stepDuration || 0, 0.12);
+        var releaseStart = time + hold;
+        var stopTime = releaseStart + releaseTau * 5 + 0.05;
+        var gain = ctx.createGain();
+        gain.gain.setValueAtTime(0.001, time);
+        gain.gain.exponentialRampToValueAtTime(Math.max(peak * amount, 0.001), time + 0.005);
+        // ゆっくり弱くなりながら、音の終わりまで鳴り続ける
+        gain.gain.setTargetAtTime(
+          Math.max(peak * sustain * amount, 0.001), time + 0.005, decay / 3
+        );
+        gain.gain.setTargetAtTime(0.001, releaseStart, releaseTau);
+        gain.connect(destination || master);
+        claimVoice(voiceKey, cap, time, stopTime, gain);
         var carrier = ctx.createOscillator();
         carrier.type = "sine";
         carrier.frequency.value = frequency;
@@ -2667,22 +2794,22 @@
         modulator.frequency.value = frequency * ratio;
         var modGain = ctx.createGain();
         modGain.gain.setValueAtTime(frequency * indexFrom, time);
-        modGain.gain.exponentialRampToValueAtTime(
-          Math.max(frequency * indexTo, 1), time + decay * 0.7
+        modGain.gain.setTargetAtTime(
+          Math.max(frequency * indexTo, 1), time, decay * 0.35
         );
         modulator.connect(modGain);
         modGain.connect(carrier.frequency);
         carrier.connect(gain);
         carrier.start(time);
         modulator.start(time);
-        carrier.stop(time + decay + 0.05);
-        modulator.stop(time + decay + 0.05);
+        carrier.stop(stopTime);
+        modulator.stop(stopTime);
       }
       function playEPiano(midi, time, stepDuration, destination, scale) {
-        playFM(midi, time, destination, scale, 1, 2, 0.2, 1.2, 0.3, "epiano", 8);
+        playFM(midi, time, stepDuration, destination, scale, 1, 2, 0.2, 0.9, 0.3, 0.38, 0.11, "epiano", 8);
       }
       function playBell(midi, time, stepDuration, destination, scale) {
-        playFM(midi, time, destination, scale, 3.5, 3, 0.1, 2, 0.22, "bell", 8);
+        playFM(midi, time, stepDuration, destination, scale, 3.5, 3, 0.1, 1.4, 0.22, 0.3, 0.16, "bell", 8);
       }
       function playPad(midi, time, stepDuration, destination, scale) {
         var amount = scale == null ? 1 : scale;
@@ -2693,15 +2820,18 @@
         filter.frequency.value = 1500;
         filter.Q.value = 0.5;
         var peak = 0.16 * amount;
-        var releaseStart = time + Math.max(stepDuration * 4, 0.55);
+        // 長い音ほど長く伸びる。短い音は、立ち上がりが速くなる
+        var attack = Math.min(0.4, Math.max(0.08, stepDuration * 0.6));
+        var releaseStart = time + Math.max(stepDuration, attack + 0.08);
+        var release = stepDuration > 0.55 ? 0.8 : 0.4;
         var gain = ctx.createGain();
         gain.gain.setValueAtTime(0.001, time);
-        gain.gain.exponentialRampToValueAtTime(peak, time + 0.4);
+        gain.gain.exponentialRampToValueAtTime(peak, time + attack);
         gain.gain.setValueAtTime(peak, releaseStart);
-        gain.gain.exponentialRampToValueAtTime(0.001, releaseStart + 0.8);
+        gain.gain.exponentialRampToValueAtTime(0.001, releaseStart + release);
         filter.connect(gain);
         gain.connect(destination || master);
-        claimVoice("pad", 6, time, releaseStart + 0.8, gain);
+        claimVoice("pad", 6, time, releaseStart + release, gain);
         [-12, 0, 12].forEach(function (cents) {
           var oscillator = ctx.createOscillator();
           oscillator.type = "sawtooth";
@@ -2709,7 +2839,7 @@
           oscillator.detune.value = cents;
           oscillator.connect(filter);
           oscillator.start(time);
-          oscillator.stop(releaseStart + 0.85);
+          oscillator.stop(releaseStart + release + 0.05);
         });
       }
       function playLead(midi, time, stepDuration, destination, scale) {
@@ -2721,7 +2851,7 @@
         filter.frequency.value = 2600;
         filter.Q.value = 1;
         var peak = 0.18 * amount;
-        var releaseStart = time + Math.max(stepDuration * 0.95, 0.14);
+        var releaseStart = time + Math.max(stepDuration * 0.95, 0.07);
         var gain = ctx.createGain();
         gain.gain.setValueAtTime(0.001, time);
         gain.gain.exponentialRampToValueAtTime(peak, time + 0.01);
@@ -2751,19 +2881,30 @@
         var amount = scale == null ? 1 : scale;
         if (amount <= 0) return;
         var frequency = 440 * Math.pow(2, (midi - 69) / 12);
+        // 長い音は弱くなるのがゆっくりで、終わりで止まる
+        var hold = Math.max(stepDuration || 0, 0.16);
+        var releaseStart = time + hold;
         var filter = ctx.createBiquadFilter();
         filter.type = "lowpass";
         filter.Q.value = 2;
         filter.frequency.setValueAtTime(5000, time);
-        filter.frequency.exponentialRampToValueAtTime(500, time + 0.15);
-        var gain = envGain(time, 0.26 * amount, 0.003, time + 0.28, destination);
+        filter.frequency.setTargetAtTime(600, time, Math.max(0.05, hold * 0.3));
+        var peak = 0.26 * amount;
+        var gain = ctx.createGain();
+        gain.gain.setValueAtTime(0.001, time);
+        gain.gain.exponentialRampToValueAtTime(Math.max(peak, 0.001), time + 0.003);
+        gain.gain.setTargetAtTime(
+          Math.max(peak * 0.32, 0.001), time + 0.003, Math.max(0.05, hold * 0.35)
+        );
+        gain.gain.setTargetAtTime(0.001, releaseStart, 0.04);
         filter.connect(gain);
+        gain.connect(destination || master);
         var oscillator = ctx.createOscillator();
         oscillator.type = "sawtooth";
         oscillator.frequency.value = frequency;
         oscillator.connect(filter);
         oscillator.start(time);
-        oscillator.stop(time + 0.33);
+        oscillator.stop(releaseStart + 0.3);
       }
       var MELODY_PLAYERS = {
         synth: playSynth,
@@ -2822,10 +2963,13 @@
         resumeAudio();
         DRUM_PLAYERS[track.type](ctx.currentTime + 0.01, previewBus(track), 1);
       }
-      function previewNote(midi, track) {
+      function previewNote(midi, track, lenTicks) {
         if (!ensureAudio()) return;
         resumeAudio();
-        var stepDuration = tickSeconds(currentCellTicks(), state.bpm);
+        var stepDuration = tickSeconds(
+          typeof lenTicks === "number" && lenTicks > 0 ? lenTicks : currentCellTicks(),
+          state.bpm
+        );
         var player = MELODY_PLAYERS[track.type] || playSynth;
         player(midi, ctx.currentTime + 0.01, stepDuration, previewBus(track), 1);
       }
@@ -2848,6 +2992,7 @@
       var editorKind = document.getElementById("editorKind");
       var editorTitle = document.getElementById("editorTitle");
       var editorBody = document.getElementById("editorBody");
+      var noteLengthBadge = document.getElementById("noteLengthBadge");
       var editorCloseBtn = document.getElementById("editorClose");
       var editorDeleteBtn = document.getElementById("editorDeleteBtn");
       var editorMenuBtn = document.getElementById("editorMenuBtn");
@@ -3178,7 +3323,8 @@
         notes.forEach(function (note) {
           var dot = document.createElement("span");
           dot.className = "mini-note";
-          dot.style.left = ((note.tick + (note.lenTicks || TICKS_PER_STEP) / 2) / TICKS_PER_BAR * 100) + "%";
+          dot.style.left = (note.tick / TICKS_PER_BAR * 100) + "%";
+          dot.style.width = (noteLengthTicks(note) / TICKS_PER_BAR * 100) + "%";
           dot.style.top = ((high - playableMidi(note, track) + 0.5) / rowCount * 100) + "%";
           preview.appendChild(dot);
         });
@@ -3253,7 +3399,14 @@
         state.tracks.forEach(function (track) {
           var onSteps = {};
           notesOf(pattern, track.id).forEach(function (note) {
-            onSteps[Math.floor(note.tick / TICKS_PER_STEP)] = true;
+            var firstStep = Math.floor(note.tick / TICKS_PER_STEP);
+            // 音階のある音は、長く伸びている分も光らせる
+            var lastStep = isDrumType(track.type) ? firstStep
+              : Math.min(STEPS - 1,
+                  Math.ceil((note.tick + noteLengthTicks(note)) / TICKS_PER_STEP) - 1);
+            for (var step = firstStep; step <= lastStep; step++) {
+              onSteps[step] = true;
+            }
           });
           var row = document.createElement("span");
           row.className = "bar-row";
@@ -3883,6 +4036,24 @@
       var lastEditorOpener = null;
       var shownTick = -1;
       var editorNowCol = -2;
+      // 置いた音を長押しして横にずらす、長さ変えの途中の状態。
+      // 始める前の長さや、戻し方（cancel）を持っておく
+      var lengthGesture = null;
+      var suppressCellClickUntil = 0;
+      function showNoteLengthBadge(text) {
+        noteLengthBadge.textContent = text;
+        noteLengthBadge.hidden = false;
+      }
+      function hideNoteLengthBadge() {
+        noteLengthBadge.hidden = true;
+      }
+      function cancelLengthGesture() {
+        if (!lengthGesture) return;
+        var gesture = lengthGesture;
+        lengthGesture = null;
+        if (gesture.cancel) gesture.cancel();
+        hideNoteLengthBadge();
+      }
 
       /* ---------- 音の細かさ（拡大・3連符） ---------- */
       function refreshGridControls() {
@@ -4052,6 +4223,8 @@
         stopScrollAnim();
         editorPointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
         if (editorPointers.size === 2) {
+          // 2本指になったら、長さ変えはやめてピンチに譲る
+          cancelLengthGesture();
           var pts = Array.from(editorPointers.values());
           pinchState = {
             startDistance: Math.max(pointerDistance(pts[0], pts[1]), 1),
@@ -4143,6 +4316,13 @@
       editor.addEventListener("gesturestart", function (event) {
         event.preventDefault();
       });
+      // 長押しで出るメニューが、長さ変えの邪魔をしないようにする
+      editorBody.addEventListener("contextmenu", function (event) {
+        if (event.target.closest &&
+            event.target.closest(".piano-cell, .drum-pad, .note-label")) {
+          event.preventDefault();
+        }
+      });
 
       function refreshEditorBarNav() {
         editorBarLabel.textContent =
@@ -4227,6 +4407,7 @@
       }
       function closeEditor() {
         if (!editorOpen) return;
+        cancelLengthGesture();
         editorOpen = false;
         closeEditorMenu();
         editor.setAttribute("aria-hidden", "true");
@@ -4284,6 +4465,7 @@
         };
       }
       function renderEditor() {
+        cancelLengthGesture();
         var track = trackById(editorTrackId);
         var division = currentDivision();
         var cellTicks = currentCellTicks();
@@ -4305,35 +4487,219 @@
         editorNoteLabelEls = {};
         for (var i = 0; i < division; i++) editorStepEls.push([]);
 
+        var rowCellsByMidi = {}; // 高さ → その行のマス（長い音を描き直す用）
         function paintCell(element, tick, midi) {
           var cell = cellState(selectedPatternData(), track, tick, cellTicks, midi);
           element.classList.toggle("on", cell.on);
           element.classList.toggle("off-grid", cell.offGrid);
+          element.classList.toggle("note-start", !!cell.start);
+          element.classList.toggle("note-body", !!cell.body);
+          element.classList.toggle("note-end", !!cell.endCell);
+          element.classList.toggle("note-continue", !!cell.continues);
+          element.classList.toggle("resizing",
+            !!(lengthGesture && lengthGesture.active && cell.note &&
+               cell.note === lengthGesture.note));
           element.setAttribute("aria-pressed", cell.on ? "true" : "false");
           if (!element.dataset.baseLabel) {
             element.dataset.baseLabel = element.getAttribute("aria-label") || "";
           }
+          var lengthNote = "";
+          if (cell.note && !isDrumType(track.type)) {
+            lengthNote = "。長さは" +
+              noteLengthText(noteLengthTicks(cell.note), cellTicks) +
+              "。長押しして横にずらすと長さが変わる";
+          }
           element.setAttribute(
             "aria-label",
             element.dataset.baseLabel +
-              (cell.offGrid ? "。このマスの中に細かい場所の音がある" : "")
+              (cell.offGrid ? "。このマスの中に細かい場所の音がある" : "") +
+              lengthNote
           );
-          element.title = cell.offGrid
-            ? "右上の点は、このマスの中の細かい場所にも音がある印だよ"
-            : "";
+          element.title = cell.note && !isDrumType(track.type)
+            ? "長押ししながら横にずらすと、音の長さが変わるよ"
+            : cell.offGrid
+              ? "右上の点は、このマスの中の細かい場所にも音がある印だよ"
+              : "";
           return cell.on;
+        }
+        function repaintRow(midi) {
+          (rowCellsByMidi[midi] || []).forEach(function (item) {
+            paintCell(item.element, item.tick, midi);
+          });
         }
         function onCellTap(element, tick, midi) {
           pushUndo("音の付け外し");
           var nowOn = toggleNote(selectedPatternData(), track, tick, cellTicks, midi);
-          paintCell(element, tick, midi);
+          // 長い音を消したときは、続きのマスも消えるよう行ごと描き直す
+          if (isDrumType(track.type)) paintCell(element, tick, midi);
+          else repaintRow(midi);
           renderTrackPreview(track.id);
           updateBarPreview(state.selectedBar);
           save();
           if (nowOn) {
             if (isDrumType(track.type)) previewDrum(track);
-            else previewNote(midi, track);
+            else {
+              var placed = noteAtCell(selectedPatternData(), track, tick, cellTicks, midi);
+              previewNote(midi, track, placed ? noteLengthTicks(placed) : cellTicks);
+            }
           }
+        }
+        function removeGestureUndo(gesture) {
+          if (gesture.undoEntry &&
+              undoStack[undoStack.length - 1] === gesture.undoEntry) {
+            undoStack.pop();
+            refreshUndoButtons();
+          }
+          gesture.undoEntry = null;
+        }
+        // 置いた音を長押しして横にずらすと長さが変わる。
+        // すぐに動かしたらスクロール、2本指になったらピンチに譲る。
+        // 短く押して離したら、今までどおり置く・消す
+        function attachNoteLength(cell, tick, midi) {
+          cell.addEventListener("pointerdown", function (event) {
+            if (event.button && event.button > 0) return;
+            if (pinchState) return;
+            if (lengthGesture) { cancelLengthGesture(); return; }
+            var pattern = selectedPatternData();
+            var note = noteAtCell(pattern, track, tick, cellTicks, midi);
+            if (!note) return;
+            var origLen = noteLengthTicks(note);
+            var rect = cell.getBoundingClientRect();
+            var gesture = {
+              id: event.pointerId,
+              cell: cell,
+              note: note,
+              midi: midi,
+              active: false,
+              changed: false,
+              undoEntry: null,
+              timer: null,
+              startX: event.clientX,
+              startY: event.clientY,
+              origLen: origLen,
+              minLen: Math.min(origLen, cellTicks),
+              maxLen: maxNoteLengthTicks(pattern, track, note),
+              stepPx: Math.min(96, Math.max(18,
+                rect.width + Math.max(2, Math.round(4 * viewScale))))
+            };
+            gesture.cancel = function () {
+              if (gesture.timer) clearTimeout(gesture.timer);
+              gesture.note.lenTicks = gesture.origLen;
+              removeGestureUndo(gesture);
+              repaintRow(midi);
+              renderTrackPreview(track.id);
+              updateBarPreview(state.selectedBar);
+            };
+            lengthGesture = gesture;
+            try { cell.setPointerCapture(event.pointerId); } catch (error) {}
+            gesture.timer = setTimeout(function () {
+              if (lengthGesture !== gesture) return;
+              gesture.active = true;
+              dragState = null; // スクロールを止める
+              suppressCellClickUntil = Date.now() + 600;
+              showNoteLengthBadge("長さ " +
+                noteLengthText(noteLengthTicks(note), cellTicks) +
+                " ・ 横にずらして変える");
+              repaintRow(midi);
+              try {
+                if (navigator.vibrate) navigator.vibrate(12);
+              } catch (error) {}
+            }, 380);
+          });
+          cell.addEventListener("pointermove", function (event) {
+            var gesture = lengthGesture;
+            if (!gesture || gesture.id !== event.pointerId ||
+                gesture.cell !== cell) return;
+            if (!gesture.active) {
+              var dx = event.clientX - gesture.startX;
+              var dy = event.clientY - gesture.startY;
+              if (dx * dx + dy * dy > 144) {
+                // 長押しになる前に動いたら、スクロールのつもりとして譲る
+                clearTimeout(gesture.timer);
+                lengthGesture = null;
+              }
+              return;
+            }
+            event.preventDefault();
+            var deltaCells = Math.round(
+              (event.clientX - gesture.startX) / gesture.stepPx
+            );
+            var nextLen = Math.min(gesture.maxLen, Math.max(gesture.minLen,
+              gesture.origLen + deltaCells * cellTicks));
+            if (nextLen !== gesture.note.lenTicks) {
+              if (!gesture.undoEntry) {
+                pushUndo("音の長さを変えたこと");
+                gesture.undoEntry = undoStack[undoStack.length - 1];
+              }
+              gesture.note.lenTicks = nextLen;
+              gesture.changed = nextLen !== gesture.origLen;
+              repaintRow(midi);
+              showNoteLengthBadge("長さ " + noteLengthText(nextLen, cellTicks));
+              renderTrackPreview(track.id);
+            }
+          });
+          function finishGesture(event, cancelled) {
+            var gesture = lengthGesture;
+            if (!gesture || gesture.id !== event.pointerId ||
+                gesture.cell !== cell) return;
+            if (gesture.timer) clearTimeout(gesture.timer);
+            var wasActive = gesture.active;
+            lengthGesture = null;
+            hideNoteLengthBadge();
+            if (cancelled) {
+              gesture.note.lenTicks = gesture.origLen;
+              removeGestureUndo(gesture);
+              repaintRow(midi);
+              renderTrackPreview(track.id);
+              updateBarPreview(state.selectedBar);
+              suppressCellClickUntil = Date.now() + 600;
+              return;
+            }
+            if (!wasActive) return; // 短いタップは click で置く・消す
+            suppressCellClickUntil = Date.now() + 600;
+            repaintRow(midi);
+            if (gesture.changed) {
+              renderTrackPreview(track.id);
+              updateBarPreview(state.selectedBar);
+              save();
+              previewNote(midi, track, gesture.note.lenTicks);
+            } else {
+              removeGestureUndo(gesture);
+            }
+          }
+          cell.addEventListener("pointerup", function (event) {
+            finishGesture(event, false);
+          });
+          cell.addEventListener("pointercancel", function (event) {
+            finishGesture(event, true);
+          });
+          // キーボードでも変えられるようにする（Shift＋左右）
+          cell.addEventListener("keydown", function (event) {
+            if (!event.shiftKey ||
+                (event.key !== "ArrowRight" && event.key !== "ArrowLeft")) return;
+            var pattern = selectedPatternData();
+            var note = noteAtCell(pattern, track, tick, cellTicks, midi);
+            if (!note) return;
+            event.preventDefault();
+            var origLen = noteLengthTicks(note);
+            var delta = (event.key === "ArrowRight" ? 1 : -1) * cellTicks;
+            var nextLen = Math.min(
+              maxNoteLengthTicks(pattern, track, note),
+              Math.max(Math.min(origLen, cellTicks), origLen + delta)
+            );
+            if (nextLen === origLen) return;
+            if (!event.repeat) pushUndo("音の長さを変えたこと");
+            note.lenTicks = nextLen;
+            repaintRow(midi);
+            renderTrackPreview(track.id);
+            updateBarPreview(state.selectedBar);
+            save();
+            showNoteLengthBadge("長さ " + noteLengthText(nextLen, cellTicks));
+            setTimeout(function () {
+              if (!lengthGesture) hideNoteLengthBadge();
+            }, 1100);
+            if (!event.repeat) previewNote(midi, track, nextLen);
+          });
         }
 
         if (isDrumType(track.type)) {
@@ -4441,6 +4807,7 @@
               });
               pianoRoll.appendChild(label);
               editorNoteLabelEls[midi] = label;
+              rowCellsByMidi[midi] = [];
 
               for (var col = 0; col < division; col++) {
                 (function (col) {
@@ -4458,9 +4825,12 @@
                     "の" + (col + 1) + "つ目のマス"
                   );
                   paintCell(cell, tick, midi);
+                  rowCellsByMidi[midi].push({ element: cell, tick: tick });
                   var cellWasDragged = guardDragTap(cell);
+                  attachNoteLength(cell, tick, midi);
                   cell.addEventListener("click", function () {
-                    if (cellWasDragged()) return;
+                    if (cellWasDragged() ||
+                        Date.now() < suppressCellClickUntil) return;
                     onCellTap(cell, tick, midi);
                   });
                   editorStepEls[col].push(cell);

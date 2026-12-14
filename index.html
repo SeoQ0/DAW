@@ -1623,7 +1623,7 @@
     <main>
       <p id="loadError" class="load-error" role="alert" hidden>前の曲を読めませんでした</p>
       <details class="howto"><summary>使い方を見る</summary>
-      <p class="hint">小節を押すと、その小節を直せるよ。▶を押すと、その小節から鳴るよ。トラックの名前を押すと音色が変えられて、右のマスを押すと画面いっぱいに直す画面が出るよ。直す画面の見出し横の「…」に音色と「トラックを消す」が入っているよ。直す画面では「16分」の横の＋で細かい音が置けて、虫めがねや2本指でマスの大きさが変わるよ。上の「16分」は今の細かさで、押すと3連符に切り替わるよ。上の数字は速さ（BPM）で、押してそのまま打って変えられるよ。音の高さは3オクターブ分あって、直す画面で縦にずらすと高い音も低い音も置けるよ。音階のある音は、置いた音を長押ししながら横にずらすと長さが変わるよ（スネアなどドラムの音は長くできないよ）。</p>
+      <p class="hint">小節を押すと、その小節を直せるよ。▶を押すと、その小節から鳴るよ。トラックの名前を押すと音色が変えられて、右のマスを押すと画面いっぱいに直す画面が出るよ。直す画面の見出し横の「…」に音色と「トラックを消す」が入っているよ。直す画面では「16分」の横の＋で細かい音が置けて、虫めがねや2本指でマスの大きさが変わるよ。上の「16分」は今の細かさで、押すと3連符に切り替わるよ。上の数字は速さ（BPM）で、押してそのまま打って変えられるよ。音の高さは3オクターブ分あって、直す画面で縦にずらすと高い音も低い音も置けるよ。音階のある音は、音がない場所でも長押ししながら右にずらすと長い音が置けて、置いた音も長押ししながら横にずらすと長さが変わるよ（スネアなどドラムの音は長くできないよ）。</p>
       </details>
 
       <div class="timeline-head">
@@ -4041,7 +4041,7 @@
       var lastEditorOpener = null;
       var shownTick = -1;
       var editorNowCol = -2;
-      // 置いた音を長押しして横にずらす、長さ変えの途中の状態。
+      // 長押しして横にずらす、音を置く・長さを変える途中の状態。
       // 始める前の長さや、戻し方（cancel）を持っておく
       var lengthGesture = null;
       var suppressCellClickUntil = 0;
@@ -4522,7 +4522,9 @@
           );
           element.title = cell.note && !isDrumType(track.type)
             ? "長押ししながら横にずらすと、音の長さが変わるよ"
-            : cell.offGrid
+            : !isDrumType(track.type) && !cell.offGrid
+              ? "長押ししながら右にずらすと、長い音が置けるよ"
+              : cell.offGrid
               ? "右上の点は、このマスの中の細かい場所にも音がある印だよ"
               : "";
           return cell.on;
@@ -4558,22 +4560,58 @@
           gesture.undoEntry = null;
         }
         // 置いた音を長押しして横にずらすと長さが変わる。
+        // 音がないマスでも、長押しが効いた時点でそこに音を置き、
+        // そのまま右にずらすと長く、左に戻すと短くなる。
         // すぐに動かしたらスクロール、2本指になったらピンチに譲る。
         // 短く押して離したら、今までどおり置く・消す
         function attachNoteLength(cell, tick, midi) {
+          // 途中でやめたとき、始める前の状態に戻す。
+          // 空きマスから置いた音は、音そのものを取り消す
+          function revertGesture(gesture) {
+            if (gesture.created && gesture.note) {
+              gesture.pattern.notes[track.id] =
+                notesOf(gesture.pattern, track.id).filter(function (other) {
+                  return other !== gesture.note;
+                });
+            } else if (gesture.note) {
+              gesture.note.lenTicks = gesture.origLen;
+            }
+            removeGestureUndo(gesture);
+            repaintRow(midi);
+            renderTrackPreview(track.id);
+            updateBarPreview(state.selectedBar);
+          }
           cell.addEventListener("pointerdown", function (event) {
             if (event.button && event.button > 0) return;
             if (pinchState) return;
             if (lengthGesture) { cancelLengthGesture(); return; }
             var pattern = selectedPatternData();
             var note = noteAtCell(pattern, track, tick, cellTicks, midi);
-            if (!note) return;
-            var origLen = noteLengthTicks(note);
+            // 空きマスでは、長押しが効くまでは音を置かない。
+            // 置くときの長さは1マス分で、上限は小節の終わりか
+            // 同じ高さの次の音の手前まで
+            var origLen = note ? noteLengthTicks(note) : cellTicks;
+            var maxLen;
+            if (note) {
+              maxLen = maxNoteLengthTicks(pattern, track, note);
+            } else {
+              var limit = TICKS_PER_BAR;
+              notesOf(pattern, track.id).forEach(function (other) {
+                if (other.midi === midi && other.tick > tick &&
+                    other.tick < limit) {
+                  limit = other.tick;
+                }
+              });
+              maxLen = Math.max(1, limit - tick);
+              origLen = Math.min(origLen, maxLen);
+            }
             var rect = cell.getBoundingClientRect();
             var gesture = {
               id: event.pointerId,
               cell: cell,
+              pattern: pattern,
               note: note,
+              created: false,
               midi: midi,
               active: false,
               changed: false,
@@ -4583,17 +4621,13 @@
               startY: event.clientY,
               origLen: origLen,
               minLen: Math.min(origLen, cellTicks),
-              maxLen: maxNoteLengthTicks(pattern, track, note),
+              maxLen: Math.max(origLen, maxLen),
               stepPx: Math.min(96, Math.max(18,
                 rect.width + Math.max(2, Math.round(4 * viewScale))))
             };
             gesture.cancel = function () {
               if (gesture.timer) clearTimeout(gesture.timer);
-              gesture.note.lenTicks = gesture.origLen;
-              removeGestureUndo(gesture);
-              repaintRow(midi);
-              renderTrackPreview(track.id);
-              updateBarPreview(state.selectedBar);
+              revertGesture(gesture);
             };
             lengthGesture = gesture;
             try { cell.setPointerCapture(event.pointerId); } catch (error) {}
@@ -4602,9 +4636,29 @@
               gesture.active = true;
               dragState = null; // スクロールを止める
               suppressCellClickUntil = Date.now() + 600;
+              if (!gesture.note) {
+                // 空きマスから始めたときは、ここで音を置く。
+                // 元に戻す用の記録は、置く前に取る
+                pushUndo("音を置いたこと");
+                gesture.undoEntry = undoStack[undoStack.length - 1];
+                if (!pattern.notes) pattern.notes = {};
+                var list = pattern.notes[track.id] ||
+                  (pattern.notes[track.id] = []);
+                gesture.note = {
+                  tick: tick, midi: midi, lenTicks: gesture.origLen
+                };
+                gesture.created = true;
+                gesture.changed = true;
+                list.push(gesture.note);
+                sortNotes(list);
+                renderTrackPreview(track.id);
+                updateBarPreview(state.selectedBar);
+              }
               showNoteLengthBadge("長さ " +
-                noteLengthText(noteLengthTicks(note), cellTicks) +
-                " ・ 横にずらして変える");
+                noteLengthText(noteLengthTicks(gesture.note), cellTicks) +
+                (gesture.created
+                  ? " ・ 右にずらすと長くなる"
+                  : " ・ 横にずらして変える"));
               repaintRow(midi);
               try {
                 if (navigator.vibrate) navigator.vibrate(12);
@@ -4637,7 +4691,9 @@
                 gesture.undoEntry = undoStack[undoStack.length - 1];
               }
               gesture.note.lenTicks = nextLen;
-              gesture.changed = nextLen !== gesture.origLen;
+              // 空きマスから置いた音は、1マス分に戻しても置いたことになる
+              gesture.changed = gesture.created ||
+                nextLen !== gesture.origLen;
               repaintRow(midi);
               showNoteLengthBadge("長さ " + noteLengthText(nextLen, cellTicks));
               renderTrackPreview(track.id);
@@ -4652,11 +4708,7 @@
             lengthGesture = null;
             hideNoteLengthBadge();
             if (cancelled) {
-              gesture.note.lenTicks = gesture.origLen;
-              removeGestureUndo(gesture);
-              repaintRow(midi);
-              renderTrackPreview(track.id);
-              updateBarPreview(state.selectedBar);
+              revertGesture(gesture);
               suppressCellClickUntil = Date.now() + 600;
               return;
             }

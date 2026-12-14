@@ -135,6 +135,17 @@
         margin: 0 auto;
         padding: 16px 14px calc(var(--transport-height) + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)) + 30px);
       }
+      .load-error {
+        margin: 2px 2px 12px;
+        padding: 12px 14px;
+        border: 1.5px solid var(--danger);
+        border-radius: 14px;
+        background: color-mix(in srgb, var(--danger) 16%, var(--panel));
+        font-size: 15px;
+        font-weight: 900;
+        line-height: 1.6;
+      }
+      .load-error[hidden] { display: none; }
       .hint {
         margin: 2px 2px 12px;
         color: var(--sub);
@@ -385,21 +396,66 @@
         min-width: 0;
       }
       .mute-btn {
-        flex: 0 0 auto;
-        min-width: 58px;
+        flex: 1 1 0;
+        min-width: 0;
         min-height: 44px;
         padding: 4px 9px;
         border: 1.5px solid var(--line);
         border-radius: 999px;
         background: var(--panel-2);
         color: var(--sub);
-        font-size: 11px;
+        font-size: 12px;
         font-weight: 900;
+        white-space: nowrap;
       }
       .mute-btn[aria-pressed="true"] {
         background: var(--danger);
         border-color: var(--danger);
         color: #fff;
+      }
+      .track-delete-btn {
+        flex: 1 1 0;
+        min-width: 0;
+        min-height: 44px;
+        padding: 4px 9px;
+        border: 1.5px solid var(--line);
+        border-radius: 999px;
+        background: var(--panel-2);
+        color: var(--sub);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 5px;
+        font-size: 12px;
+        font-weight: 900;
+        white-space: nowrap;
+      }
+      .track-delete-btn svg {
+        flex: 0 0 auto;
+        width: 15px;
+        height: 15px;
+        fill: none;
+        stroke: currentColor;
+        stroke-width: 2;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+      }
+      .track-delete-btn.armed {
+        background: var(--danger);
+        border-color: var(--danger);
+        color: #fff;
+        padding-inline: 4px;
+        line-height: 1.15;
+        white-space: normal;
+      }
+      .track-delete-btn.armed svg { display: none; }
+      .track-delete-btn.armed span {
+        max-width: 3.2em;
+        text-align: center;
+      }
+      .track-delete-btn:disabled {
+        opacity: 0.4;
+        cursor: default;
       }
       .track-volume {
         flex: 1 1 auto;
@@ -871,8 +927,9 @@
         border: 1.5px solid var(--line);
         border-radius: 16px;
         background: var(--panel-3);
-        max-height: min(58dvh, 560px);
+        max-height: min(34dvh, 340px);
         overflow: auto;
+        overscroll-behavior: contain;
         -webkit-overflow-scrolling: touch;
         animation: timbre-in 180ms ease;
       }
@@ -1194,8 +1251,7 @@
         .bar-main { min-height: 118px; padding-inline: 10px; }
         .track-row { padding: 8px; border-radius: 16px; }
         .track-open { font-size: 14px; gap: 7px; }
-        .mute-btn { min-width: 54px; padding-inline: 6px; }
-        .track-volume span { display: none; }
+        .mute-btn, .track-delete-btn { padding-inline: 6px; }
         .track-volume input { min-width: 42px; }
         .pattern-block { min-height: 104px; padding: 8px; border-radius: 12px; }
         .mini-preview { inset: 32px 8px 10px; }
@@ -1249,7 +1305,8 @@
     </header>
 
     <main>
-      <p class="hint">小節を押すと、その小節を直せるよ。▶を押すと、その小節から鳴るよ。トラックの名前を押すと音色が変えられて、右のマスを押すと画面いっぱいに直す画面が出るよ。</p>
+      <p id="loadError" class="load-error" role="alert" hidden>前の曲を読めませんでした</p>
+      <p class="hint">小節を押すと、その小節を直せるよ。▶を押すと、その小節から鳴るよ。トラックの名前を押すと音色が変えられて、右のマスを押すと画面いっぱいに直す画面が出るよ。トラックを消したいときは「消す」を2回押してね。</p>
 
       <div class="timeline-head">
         <h2>小節の並び</h2>
@@ -1295,7 +1352,7 @@
       <div class="editor-sub">
         <p id="editorHint" class="editor-hint">マスを押すと音が置けるよ。もう一度押すと消えるよ。</p>
         <button id="editorUndoBtn" class="editor-delete undo-btn" type="button" disabled>元に戻す</button>
-        <button id="editorDeleteBtn" class="editor-delete" type="button">このトラックを削除</button>
+        <button id="editorDeleteBtn" class="editor-delete" type="button">このトラックを消す</button>
       </div>
       <div class="timbre-bar">
         <button id="timbreToggle" class="timbre-toggle" type="button" aria-expanded="false" aria-controls="timbrePanel">
@@ -1411,6 +1468,7 @@
 
       var STEPS = 16;
       var SAVE_KEY = "web-daw-v1";
+      var BACKUP_KEY = "web-daw-v1-backup";
       var TYPES = {
         kick:    { name: "キック",         color: "#ff5a3c", vol: 0.9,  drum: true },
         snare:   { name: "スネア",         color: "#ffb020", vol: 0.85, drum: true },
@@ -1742,18 +1800,24 @@
         if (typeof value !== "number" || !isFinite(value)) return 0;
         return Math.min(length - 1, Math.max(0, Math.floor(value)));
       }
+      var unreadableSavedRaw = null;
       function loadState() {
         var initial = initialState();
+        var raw = null;
+        function unreadable() {
+          if (raw) unreadableSavedRaw = raw;
+          return initial;
+        }
         try {
-          var raw = localStorage.getItem(SAVE_KEY);
+          raw = localStorage.getItem(SAVE_KEY);
           if (!raw) return initial;
           var saved = JSON.parse(raw);
-          if (!isRecord(saved)) return initial;
+          if (!isRecord(saved)) return unreadable();
 
           if (saved.v === 2) {
             if (!isRecord(saved.patterns) || !Array.isArray(saved.song) ||
                 saved.song.length === 0 || saved.song.length > 512) {
-              return initial;
+              return unreadable();
             }
             var trackList = readTracks(saved.tracks);
             var patterns = {};
@@ -1769,7 +1833,7 @@
               }
               song.push(id);
             });
-            if (song.length === 0) return initial;
+            if (song.length === 0) return unreadable();
             var nextNumber = 1;
             Object.keys(patterns).forEach(function (id) {
               var match = /^p(\d+)$/.exec(id);
@@ -1805,7 +1869,7 @@
             if (!isRecord(saved.patterns) ||
                 !isValidLegacyPattern(saved.patterns.A) ||
                 !isValidLegacyPattern(saved.patterns.B)) {
-              return initial;
+              return unreadable();
             }
             var defaults = legacyTracks();
             applyLegacySettings(defaults, saved);
@@ -1829,12 +1893,12 @@
             };
           }
 
-          if (saved.v !== undefined) return initial;
+          if (saved.v !== undefined) return unreadable();
 
           var oldDefaults = legacyTracks();
           applyLegacySettings(oldDefaults, saved);
           var migrated = patternFromReadable(saved, initial.patterns.p1, oldDefaults);
-          if (!migrated.found) return initial;
+          if (!migrated.found) return unreadable();
           return {
             v: 2,
             bpm: readBpm(saved.bpm, initial.bpm),
@@ -1849,10 +1913,22 @@
             volume: readVolume(saved.volume, initial.volume)
           };
         } catch (error) {
-          return initial;
+          return unreadable();
         }
       }
       var state = loadState();
+      // 読めなかった元の文字列は、上書きする前に退避しておく。
+      // 退避がすでにあるときは、そちらを消さない
+      if (unreadableSavedRaw) {
+        try {
+          if (localStorage.getItem(BACKUP_KEY) === null) {
+            localStorage.setItem(BACKUP_KEY, unreadableSavedRaw);
+          }
+        } catch (error) {
+          // 退避できない環境でも、知らせだけは出す
+        }
+        document.getElementById("loadError").hidden = false;
+      }
       function save() {
         try {
           localStorage.setItem(SAVE_KEY, JSON.stringify(state));
@@ -2404,6 +2480,8 @@
       var trackEls = {};
       var disarmClear = null;
       var disarmDelete = null;
+      var armedDeleteTrackId = null;
+      var armedDeleteTimer = null;
 
       /* ---------- 元に戻す ---------- */
       var undoStack = [];
@@ -2488,7 +2566,25 @@
         undo();
       });
 
+      // 一覧の「消す」は押し間違いを防ぐため2回押し。
+      // 1回目で「本当に消す？」に変わり、3秒たつと戻る
+      function resetArmedTrackDelete() {
+        armedDeleteTrackId = null;
+        if (armedDeleteTimer) clearTimeout(armedDeleteTimer);
+        armedDeleteTimer = null;
+      }
+      function armTrackDelete(trackId) {
+        resetArmedTrackDelete();
+        armedDeleteTrackId = trackId;
+        armedDeleteTimer = setTimeout(function () {
+          resetArmedTrackDelete();
+          refreshTrackControls();
+        }, 3000);
+        refreshTrackControls();
+      }
+
       function buildTrackList() {
+        resetArmedTrackDelete();
         trackList.innerHTML = "";
         trackEls = {};
         state.tracks.forEach(function (track) {
@@ -2539,6 +2635,28 @@
           });
           smallControls.appendChild(muteBtn);
 
+          var deleteBtn = document.createElement("button");
+          deleteBtn.type = "button";
+          deleteBtn.className = "track-delete-btn";
+          deleteBtn.innerHTML =
+            '<svg viewBox="0 0 24 24" aria-hidden="true">' +
+            '<path d="M4 7h16M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2' +
+            'M6.5 7l1 13h9l1-13M10 11v6M14 11v6"/></svg>';
+          var deleteLabel = document.createElement("span");
+          deleteLabel.textContent = "消す";
+          deleteBtn.appendChild(deleteLabel);
+          deleteBtn.addEventListener("click", function () {
+            if (state.tracks.length <= 1) return;
+            if (armedDeleteTrackId !== track.id) {
+              armTrackDelete(track.id);
+              return;
+            }
+            resetArmedTrackDelete();
+            deleteTrack(track.id);
+          });
+          smallControls.appendChild(deleteBtn);
+          controls.appendChild(smallControls);
+
           var volumeLabel = document.createElement("label");
           volumeLabel.className = "track-volume";
           var volumeText = document.createElement("span");
@@ -2556,8 +2674,7 @@
           });
           volumeLabel.appendChild(volumeText);
           volumeLabel.appendChild(trackVolumeInput);
-          smallControls.appendChild(volumeLabel);
-          controls.appendChild(smallControls);
+          controls.appendChild(volumeLabel);
 
           var blocksWrap = document.createElement("div");
           blocksWrap.className = "pattern-blocks";
@@ -2594,6 +2711,8 @@
             nameBtn: nameBtn,
             nameText: nameText,
             muteBtn: muteBtn,
+            deleteBtn: deleteBtn,
+            deleteLabel: deleteLabel,
             volumeInput: trackVolumeInput,
             block: blockRef
           };
@@ -2653,6 +2772,22 @@
             "aria-label",
             track.name + (track.mute ? "を鳴らす" : "を止める")
           );
+          var deleteArmed = armedDeleteTrackId === track.id;
+          var lastTrack = state.tracks.length <= 1;
+          refs.deleteBtn.classList.toggle("armed", deleteArmed);
+          refs.deleteBtn.disabled = lastTrack;
+          refs.deleteLabel.textContent = deleteArmed ? "本当に消す？" : "消す";
+          refs.deleteBtn.setAttribute(
+            "aria-label",
+            deleteArmed
+              ? track.name + "を本当に消す？全小節から音も消えるよ"
+              : track.name + "を消す" + (lastTrack ? "（最後の1本は消せない）" : "")
+          );
+          refs.deleteBtn.title = lastTrack
+            ? "最後の1本は消せないよ"
+            : deleteArmed
+              ? "もう一度押すと全小節から消えるよ。間違えたら「元に戻す」で戻せるよ"
+              : "2回押すと消えるよ";
           refs.volumeInput.value = String(Math.round(track.vol * 100));
           refs.block.letter.textContent = (state.selectedBar + 1) + "小節目";
           refs.block.button.setAttribute(
@@ -3041,6 +3176,12 @@
         if (track.type === newType) {
           auditionTrack(track);
           if (source === "picker") closeTimbrePicker(true);
+          else if (source === "editor" && editorTimbreAutoOpened) {
+            editorTimbreAutoOpened = false;
+            editorTimbreOpen = false;
+            refreshTimbrePanel(track);
+            timbreToggle.focus({ preventScroll: true });
+          }
           return;
         }
         pushUndo("音色の変更");
@@ -3061,9 +3202,16 @@
         if (editorOpen) {
           lastEditorOpener = trackEls[track.id].nameBtn;
           var scrollTop = editorBody.scrollTop;
+          var closeTimbre = source === "editor" && editorTimbreAutoOpened;
+          if (closeTimbre) {
+            editorTimbreAutoOpened = false;
+            editorTimbreOpen = false;
+          }
           renderEditor();
           editorBody.scrollTop = scrollTop;
-          if (source === "editor") {
+          if (closeTimbre) {
+            timbreToggle.focus({ preventScroll: true });
+          } else if (source === "editor") {
             var chip = timbreGroups.querySelector(
               '.timbre-chip[data-type="' + newType + '"]'
             );
@@ -3193,13 +3341,14 @@
       }
       timbreToggle.addEventListener("click", function () {
         editorTimbreOpen = !editorTimbreOpen;
+        if (editorTimbreOpen) editorTimbreAutoOpened = false;
         refreshTimbrePanel(trackById(editorTrackId));
       });
       var editorDeleteArmed = false;
       var editorDeleteTimer = null;
       function resetEditorDelete() {
         editorDeleteArmed = false;
-        editorDeleteBtn.textContent = "このトラックを削除";
+        editorDeleteBtn.textContent = "このトラックを消す";
         editorDeleteBtn.classList.remove("armed");
         if (editorDeleteTimer) clearTimeout(editorDeleteTimer);
         editorDeleteTimer = null;
@@ -3207,7 +3356,7 @@
       editorDeleteBtn.addEventListener("click", function () {
         if (!editorDeleteArmed) {
           editorDeleteArmed = true;
-          editorDeleteBtn.textContent = "本当に削除？";
+          editorDeleteBtn.textContent = "本当に消す？";
           editorDeleteBtn.classList.add("armed");
           editorDeleteTimer = setTimeout(resetEditorDelete, 3000);
           return;
@@ -3216,9 +3365,14 @@
         deleteTrack(editorTrackId);
       });
       function deleteTrack(trackId) {
-        if (state.tracks.length <= 1) return;
-        pushUndo(trackById(trackId).name + "の削除");
+        if (state.tracks.length <= 1 || !trackExists(trackId)) return;
+        var index = 0;
+        state.tracks.forEach(function (track, i) {
+          if (track.id === trackId) index = i;
+        });
+        pushUndo(trackById(trackId).name + "を消したこと");
         closeEditor();
+        closeTimbrePicker(false);
         state.tracks = state.tracks.filter(function (track) { return track.id !== trackId; });
         Object.keys(state.patterns).forEach(function (id) {
           if (state.patterns[id].notes) delete state.patterns[id].notes[trackId];
@@ -3230,12 +3384,18 @@
         renderTimeline();
         refreshAddTrackButton();
         save();
+        // 消えた場所の近くに残るよう、代わりに来たトラックへ移る
+        var next = state.tracks[Math.min(index, state.tracks.length - 1)];
+        if (next && trackEls[next.id]) {
+          trackEls[next.id].nameBtn.focus({ preventScroll: true });
+        }
       }
 
       /* ---------- 画面いっぱいの直す画面 ---------- */
       var editorTrackId = "kick";
       var editorOpen = false;
       var editorTimbreOpen = false;
+      var editorTimbreAutoOpened = false;
       var editorStepEls = [];
       var lastEditorOpener = null;
 
@@ -3268,6 +3428,7 @@
         editorTrackId = trackId;
         editorOpen = true;
         editorTimbreOpen = !!(options && options.timbreOpen);
+        editorTimbreAutoOpened = editorTimbreOpen;
         lastEditorOpener = opener || trackEls[trackId].nameBtn;
         refreshTrackControls();
         refreshEditorBarNav();

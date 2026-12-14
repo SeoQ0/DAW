@@ -1594,6 +1594,9 @@
         .drum-pad:active, .piano-cell:active, .timbre-chip:active, .add-track-btn:active, .track-open:active { transform: none; }
         .track-row.new { animation: none; }
       }
+      .howto summary { min-height: 44px; display: flex; align-items: center; gap: 6px; cursor: pointer; font-weight: 700; }
+      .howto summary::before { content: "▸"; }
+      .howto[open] summary::before { content: "▾"; }
     </style>
   </head>
   <body>
@@ -1619,7 +1622,9 @@
 
     <main>
       <p id="loadError" class="load-error" role="alert" hidden>前の曲を読めませんでした</p>
+      <details class="howto"><summary>使い方を見る</summary>
       <p class="hint">小節を押すと、その小節を直せるよ。▶を押すと、その小節から鳴るよ。トラックの名前を押すと音色が変えられて、右のマスを押すと画面いっぱいに直す画面が出るよ。直す画面の見出し横の「…」に音色と「トラックを消す」が入っているよ。直す画面では「16分」の横の＋で細かい音が置けて、虫めがねや2本指でマスの大きさが変わるよ。上の「16分」は今の細かさで、押すと3連符に切り替わるよ。上の数字は速さ（BPM）で、押してそのまま打って変えられるよ。音の高さは3オクターブ分あって、直す画面で縦にずらすと高い音も低い音も置けるよ。音階のある音は、置いた音を長押ししながら横にずらすと長さが変わるよ（スネアなどドラムの音は長くできないよ）。</p>
+      </details>
 
       <div class="timeline-head">
         <h2>小節の並び</h2>

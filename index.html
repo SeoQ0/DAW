@@ -255,6 +255,11 @@
         scrollbar-width: thin;
         -webkit-overflow-scrolling: touch;
       }
+      .timeline-hint {
+        color: var(--sub);
+        font-size: 12px;
+        font-weight: 700;
+      }
       .bar-card {
         position: relative;
         flex: 0 0 152px;
@@ -263,7 +268,55 @@
         border: 1.5px solid var(--line);
         border-radius: 16px;
         background: var(--panel);
-        transition: border-color 90ms linear, background 90ms linear;
+        transition: border-color 90ms linear, background 90ms linear,
+          transform 140ms ease, opacity 140ms linear;
+        /* 長押しで文字が選ばれたり、メニューが出たりしないようにする */
+        -webkit-touch-callout: none;
+        -webkit-user-select: none;
+        user-select: none;
+      }
+      /* 長押しを受け付けている間、小さく沈んで知らせる */
+      .bar-card.pressing {
+        transform: scale(0.98);
+        border-color: var(--sub);
+      }
+      /* ドラッグ中、元の場所に残る薄い小節 */
+      .bar-card.drag-source {
+        opacity: 0.35;
+        border-style: dashed;
+      }
+      .timeline.bar-dragging {
+        scroll-snap-type: none;
+        touch-action: none;
+        cursor: grabbing;
+      }
+      /* 入る場所が分かるよう、ほかの小節が横にずれる */
+      .timeline.bar-dragging .bar-card {
+        transition: transform 180ms ease, opacity 140ms linear;
+      }
+      /* 指についてくる、浮いた小節 */
+      .bar-drag-clone {
+        position: fixed;
+        z-index: 95;
+        margin: 0;
+        pointer-events: none;
+        border-color: var(--text);
+        box-shadow: 0 18px 40px rgba(0, 0, 0, 0.55);
+        transform: rotate(-1deg) scale(1.03);
+      }
+      .bar-drop-label {
+        position: fixed;
+        z-index: 96;
+        transform: translateX(-50%);
+        padding: 6px 12px;
+        border: 1.5px solid var(--text);
+        border-radius: 999px;
+        background: rgba(16, 22, 35, 0.96);
+        box-shadow: var(--shadow);
+        font-size: 13px;
+        font-weight: 900;
+        white-space: nowrap;
+        pointer-events: none;
       }
       .bar-card.selected {
         border-color: var(--text);
@@ -281,7 +334,9 @@
         border: none;
         background: none;
         text-align: left;
+        cursor: grab;
       }
+      .timeline.bar-dragging .bar-main { cursor: grabbing; }
       .bar-number {
         display: flex;
         align-items: baseline;
@@ -1651,12 +1706,13 @@
     <main>
       <p id="loadError" class="load-error" role="alert" hidden>前の曲を読めませんでした</p>
       <details class="howto"><summary>使い方を見る</summary>
-      <p class="hint">小節を押すと、その小節を直せるよ。▶を押すと、その小節から鳴るよ。トラックの名前を押すと音色が変えられて、右のマスを押すと画面いっぱいに直す画面が出るよ。直す画面の見出し横の「…」に音色と「トラックを消す」が入っているよ。直す画面では「16分」の横の＋で細かい音が置けて、虫めがねや2本指でマスの大きさが変わるよ。上の「16分」は今の細かさで、押すと3連符に切り替わるよ。上の数字は速さ（BPM）で、押してそのまま打って変えられるよ。音の高さは3オクターブ分あって、直す画面で縦にずらすと高い音も低い音も置けるよ。音階のある音は、音がない場所でも長押ししながら右にずらすと長い音が置けて、置いた音も長押ししながら横にずらすと長さが変わるよ（スネアなどドラムの音は長くできないよ）。</p>
+      <p class="hint">小節を押すと、その小節を直せるよ。▶を押すと、その小節から鳴るよ。小節を長押しして横にずらすと、順番を変えられるよ（マウスではそのまま引っぱれるよ）。トラックの名前を押すと音色が変えられて、右のマスを押すと画面いっぱいに直す画面が出るよ。直す画面の見出し横の「…」に音色と「トラックを消す」が入っているよ。直す画面では「16分」の横の＋で細かい音が置けて、虫めがねや2本指でマスの大きさが変わるよ。上の「16分」は今の細かさで、押すと3連符に切り替わるよ。上の数字は速さ（BPM）で、押してそのまま打って変えられるよ。音の高さは3オクターブ分あって、直す画面で縦にずらすと高い音も低い音も置けるよ。音階のある音は、音がない場所でも長押ししながら右にずらすと長い音が置けて、置いた音も長押ししながら横にずらすと長さが変わるよ（スネアなどドラムの音は長くできないよ）。</p>
       </details>
 
       <div class="timeline-head">
         <h2>小節の並び</h2>
         <span id="barCount"></span>
+        <span class="timeline-hint">長押しで移動</span>
       </div>
       <div id="timeline" class="timeline" aria-label="小節の並び"></div>
 
@@ -3110,6 +3166,7 @@
         refreshUndoButtons();
       }
       function undo() {
+        if (typeof barDrag !== "undefined" && barDrag) finishBarDrag(false);
         var entry = undoStack.pop();
         if (!entry) return;
         var current = state;
@@ -3492,10 +3549,12 @@
         state.song.forEach(function (patternId, bar) {
           var card = document.createElement("div");
           card.className = "bar-card";
+          card.dataset.bar = String(bar);
 
           var main = document.createElement("button");
           main.type = "button";
           main.className = "bar-main";
+          main.title = "押すとこの小節を直せるよ。長押しして横にずらすと移動できるよ";
           var number = document.createElement("span");
           number.className = "bar-number";
           number.appendChild(document.createTextNode(String(bar + 1)));
@@ -3509,6 +3568,16 @@
           main.appendChild(preview);
           main.addEventListener("click", function () {
             selectBar(bar);
+          });
+          // キーボードでは Alt＋左右で小節を移動できる
+          main.addEventListener("keydown", function (event) {
+            if (!event.altKey) return;
+            if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+            event.preventDefault();
+            var to = bar + (event.key === "ArrowLeft" ? -1 : 1);
+            if (moveBar(bar, to) && barEls[to]) {
+              barEls[to].main.focus({ preventScroll: true });
+            }
           });
 
           var playhead = document.createElement("span");
@@ -3675,6 +3744,283 @@
         selectBar(state.selectedBar, { force: true });
         refreshPlaybackDisplay();
       }
+      // 小節を from から to へ動かしたとき、ほかの小節の番号がどう変わるか
+      function remapBarIndex(index, from, to) {
+        if (index === from) return to;
+        if (from < to && index > from && index <= to) return index - 1;
+        if (to < from && index >= to && index < from) return index + 1;
+        return index;
+      }
+      // 小節の順番を変える。再生中でも、今鳴っている小節について行くので
+      // 表示や次の音がずれない。順番は state.song そのものなので、
+      // 自動保存とプロジェクト保存にもそのまま入る
+      function moveBar(from, to) {
+        if (barDrag) return false;
+        if (from === to || from < 0 || to < 0 ||
+            from >= state.song.length || to >= state.song.length) {
+          return false;
+        }
+        pushUndo("小節の移動");
+        if (shownBar >= 0) shownBar = remapBarIndex(shownBar, from, to);
+        drawQueue.forEach(function (item) {
+          if (typeof item.bar === "number") {
+            item.bar = remapBarIndex(item.bar, from, to);
+          }
+        });
+        if (isPlaying) {
+          var totalTicks = state.song.length * TICKS_PER_BAR;
+          if (nextGlobalTick < totalTicks) {
+            var nextBar = Math.floor(nextGlobalTick / TICKS_PER_BAR);
+            nextGlobalTick = remapBarIndex(nextBar, from, to) * TICKS_PER_BAR +
+              (nextGlobalTick % TICKS_PER_BAR);
+          }
+        }
+        var movedId = state.song.splice(from, 1)[0];
+        state.song.splice(to, 0, movedId);
+        state.selectedBar = to;
+        renderTimeline();
+        selectBar(to, { force: true });
+        refreshPlaybackDisplay();
+        return true;
+      }
+
+      /* ---------- 小節をドラッグで移動 ----------
+         指では長押ししてから横にずらす（そのまま横にずらすと並びの
+         スクロールになる）。マウスとペンは、少し引っぱれば始まる。
+         ▶ボタンからは始まらないので、そこから再生する操作はそのまま */
+      var barDragPending = null; // 長押し待ち・マウスの引っぱり待ち
+      var barDrag = null;        // ドラッグ中
+      var suppressBarClickUntil = 0;
+      var barDragActivatedAt = 0;
+
+      function clearBarDragPending() {
+        if (!barDragPending) return;
+        if (barDragPending.timer) clearTimeout(barDragPending.timer);
+        if (barDragPending.card) {
+          barDragPending.card.classList.remove("pressing");
+        }
+        barDragPending = null;
+      }
+      function applyBarDragShift() {
+        var slot = barDrag.slot;
+        barEls.forEach(function (refs, bar) {
+          var shift = 0;
+          if (bar !== barDrag.from) {
+            if (barDrag.target > barDrag.from &&
+                bar > barDrag.from && bar <= barDrag.target) {
+              shift = -slot;
+            } else if (barDrag.target < barDrag.from &&
+                bar >= barDrag.target && bar < barDrag.from) {
+              shift = slot;
+            }
+          }
+          refs.card.style.transform =
+            shift ? "translateX(" + shift + "px)" : "";
+        });
+      }
+      function updateBarDrag(clientX) {
+        if (!barDrag) return;
+        barDrag.lastClientX = clientX;
+        var dx = clientX - barDrag.startX;
+        barDrag.clone.style.left = (barDrag.rect.left + dx) + "px";
+        var center = barDrag.rect.left + dx + barDrag.rect.width / 2;
+        center = Math.min(window.innerWidth - 72, Math.max(72, center));
+        barDrag.label.style.left = center + "px";
+        // 並び自体がスクロールした分も、動いた量に入れる
+        var totalDx = dx + (timeline.scrollLeft - barDrag.startScrollLeft);
+        var target = barDrag.from + Math.round(totalDx / barDrag.slot);
+        target = Math.min(state.song.length - 1, Math.max(0, target));
+        if (target !== barDrag.target) {
+          barDrag.target = target;
+          applyBarDragShift();
+          barDrag.label.textContent = barLabel(target) + "へ移動";
+        }
+      }
+      // 端まで持って行ったら、並びをスクロールして先の小節へ運べる
+      function barDragAutoScroll() {
+        if (!barDrag) return;
+        var rect = timeline.getBoundingClientRect();
+        var edge = 52;
+        var speed = 0;
+        if (barDrag.lastClientX < rect.left + edge) {
+          speed = -Math.ceil((rect.left + edge - barDrag.lastClientX) / 6);
+        } else if (barDrag.lastClientX > rect.right - edge) {
+          speed = Math.ceil((barDrag.lastClientX - (rect.right - edge)) / 6);
+        }
+        if (speed) {
+          var before = timeline.scrollLeft;
+          timeline.scrollLeft = before + Math.max(-12, Math.min(12, speed));
+          if (timeline.scrollLeft !== before) {
+            updateBarDrag(barDrag.lastClientX);
+          }
+        }
+        timelineHoldUntil = Date.now() + 4000;
+        barDrag.rafId = requestAnimationFrame(barDragAutoScroll);
+      }
+      function startBarDrag(pending, clientX) {
+        var from = pending.from;
+        var refs = barEls[from];
+        if (!refs) return;
+        clearBarDragPending();
+        // 運んでいる小節を、今直している小節にする
+        selectBar(from);
+        var slot = refs.card.offsetWidth + 10;
+        if (barEls.length > 1) {
+          var other = barEls[from === 0 ? 1 : 0].card;
+          var distance = Math.abs(other.offsetLeft - refs.card.offsetLeft);
+          if (distance > 0) slot = distance;
+        }
+        var clone = refs.card.cloneNode(true);
+        clone.classList.remove("pressing", "playing");
+        clone.classList.add("bar-drag-clone");
+        clone.setAttribute("aria-hidden", "true");
+        clone.style.width = pending.rect.width + "px";
+        clone.style.height = pending.rect.height + "px";
+        clone.style.left = pending.rect.left + "px";
+        clone.style.top = (pending.rect.top - 8) + "px";
+        document.body.appendChild(clone);
+        var label = document.createElement("div");
+        label.className = "bar-drop-label";
+        label.setAttribute("aria-hidden", "true");
+        label.textContent = barLabel(from) + "へ移動";
+        label.style.top = (pending.rect.top + pending.rect.height + 2) + "px";
+        document.body.appendChild(label);
+        refs.card.classList.add("drag-source");
+        timeline.classList.add("bar-dragging");
+        barDrag = {
+          pointerId: pending.pointerId,
+          from: from,
+          target: from,
+          startX: pending.startX,
+          startScrollLeft: timeline.scrollLeft,
+          rect: pending.rect,
+          slot: slot,
+          clone: clone,
+          label: label,
+          lastClientX: clientX,
+          rafId: null
+        };
+        barDragActivatedAt = Date.now();
+        timelineHoldUntil = Date.now() + 4000;
+        try {
+          timeline.setPointerCapture(pending.pointerId);
+        } catch (error) {
+          // つかめなくても、window側で動きを受け取る
+        }
+        if (navigator.vibrate) {
+          try { navigator.vibrate(12); } catch (error) { /* そのまま続ける */ }
+        }
+        updateBarDrag(clientX);
+        barDrag.rafId = requestAnimationFrame(barDragAutoScroll);
+      }
+      function finishBarDrag(commit) {
+        if (!barDrag) return;
+        var from = barDrag.from;
+        var target = barDrag.target;
+        if (barDrag.rafId) cancelAnimationFrame(barDrag.rafId);
+        barDrag.clone.remove();
+        barDrag.label.remove();
+        timeline.classList.remove("bar-dragging");
+        barEls.forEach(function (refs) {
+          refs.card.classList.remove("drag-source", "pressing");
+          refs.card.style.transform = "";
+        });
+        try {
+          timeline.releasePointerCapture(barDrag.pointerId);
+        } catch (error) {
+          // すでに離れているときはそのまま
+        }
+        barDrag = null;
+        // 指を離したあとのクリックで、元の場所の小節を選び直さない
+        suppressBarClickUntil = Date.now() + 500;
+        timelineHoldUntil = Date.now() + 3000;
+        if (commit && target !== from) moveBar(from, target);
+        else refreshTimelineState();
+      }
+      timeline.addEventListener("pointerdown", function (event) {
+        suppressBarClickUntil = 0;
+        if (barDrag || barDragPending) return;
+        if (!event.isPrimary || event.button !== 0) return;
+        if (state.song.length < 2) return;
+        if (event.target.closest && event.target.closest(".bar-play")) return;
+        var card = event.target.closest
+          ? event.target.closest(".bar-card") : null;
+        if (!card) return;
+        var from = Number(card.dataset.bar);
+        if (!barEls[from] || barEls[from].card !== card) return;
+        var pending = {
+          pointerId: event.pointerId,
+          pointerType: event.pointerType,
+          from: from,
+          card: card,
+          startX: event.clientX,
+          startY: event.clientY,
+          rect: card.getBoundingClientRect(),
+          timer: null
+        };
+        barDragPending = pending;
+        if (event.pointerType === "touch") {
+          card.classList.add("pressing");
+          pending.timer = setTimeout(function () {
+            if (barDragPending === pending) {
+              startBarDrag(pending, pending.startX);
+            }
+          }, 380);
+        }
+      });
+      window.addEventListener("pointermove", function (event) {
+        if (barDrag) {
+          if (event.pointerId === barDrag.pointerId) {
+            updateBarDrag(event.clientX);
+          }
+          return;
+        }
+        var pending = barDragPending;
+        if (!pending || event.pointerId !== pending.pointerId) return;
+        var dx = event.clientX - pending.startX;
+        var dy = event.clientY - pending.startY;
+        if (pending.pointerType === "touch") {
+          // 長押しの前に動いたら、スクロールのつもりとして取り消す
+          if (Math.abs(dx) > 10 || Math.abs(dy) > 10) clearBarDragPending();
+        } else if (Math.abs(dx) > 7) {
+          startBarDrag(pending, event.clientX);
+        }
+      });
+      ["pointerup", "pointercancel"].forEach(function (type) {
+        window.addEventListener(type, function (event) {
+          if (barDrag && event.pointerId === barDrag.pointerId) {
+            finishBarDrag(type === "pointerup");
+          } else if (barDragPending &&
+              event.pointerId === barDragPending.pointerId) {
+            clearBarDragPending();
+          }
+        });
+      });
+      // ドラッグ中は画面がスクロールしないようにする
+      timeline.addEventListener("touchmove", function (event) {
+        if (barDrag) event.preventDefault();
+      }, { passive: false });
+      // 長押しで出るメニューを止める
+      timeline.addEventListener("contextmenu", function (event) {
+        if (barDrag || barDragPending ||
+            Date.now() - barDragActivatedAt < 800) {
+          event.preventDefault();
+        }
+      });
+      timeline.addEventListener("click", function (event) {
+        if (Date.now() < suppressBarClickUntil) {
+          event.preventDefault();
+          event.stopPropagation();
+          suppressBarClickUntil = 0;
+        }
+      }, true);
+      document.addEventListener("keydown", function (event) {
+        if (event.key === "Escape" && barDrag) finishBarDrag(false);
+      });
+      window.addEventListener("blur", function () {
+        clearBarDragPending();
+        finishBarDrag(false);
+      });
 
       /* ---------- トラックを足す・消す ---------- */
       function refreshAddTrackButton() {

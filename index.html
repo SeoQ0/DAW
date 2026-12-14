@@ -123,6 +123,33 @@
         font-size: 11px;
         font-weight: 700;
       }
+      .grid-pill {
+        flex: 0 0 auto;
+        min-height: 44px;
+        padding: 6px 12px;
+        border: 1.5px solid var(--line);
+        border-radius: 999px;
+        background: var(--panel-2);
+        display: flex;
+        align-items: baseline;
+        gap: 7px;
+        white-space: nowrap;
+      }
+      .grid-pill-label {
+        font-size: 16px;
+        font-weight: 900;
+        font-variant-numeric: tabular-nums;
+      }
+      .grid-pill-triplet {
+        color: var(--sub);
+        font-size: 11px;
+        font-weight: 900;
+      }
+      .grid-pill[aria-pressed="true"] {
+        border-color: var(--hihat);
+        background: color-mix(in srgb, var(--hihat) 22%, var(--panel-2));
+      }
+      .grid-pill[aria-pressed="true"] .grid-pill-triplet { color: var(--hihat); }
       input[type="range"] {
         height: 36px;
         margin: 0;
@@ -622,6 +649,30 @@
         font-weight: 900;
         overflow-wrap: anywhere;
       }
+      .project-confirm {
+        margin-top: 12px;
+        padding: 14px;
+        border: 1.5px solid var(--hihat);
+        border-radius: 16px;
+        background: color-mix(in srgb, var(--hihat) 12%, var(--panel));
+      }
+      .project-confirm[hidden] { display: none; }
+      .project-confirm p {
+        margin: 0 0 12px;
+        font-size: 14px;
+        font-weight: 700;
+        line-height: 1.7;
+      }
+      .project-confirm-btns {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+      }
+      .project-confirm-btns .ghost-btn { flex: 1 1 140px; }
+      .project-open-btn {
+        border-color: var(--hihat);
+        color: var(--hihat);
+      }
       .foot-note {
         margin: 14px 2px 0;
         color: var(--sub);
@@ -772,15 +823,80 @@
         padding: 2px 18px calc(var(--transport-height) + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)) + 18px);
         -webkit-overflow-scrolling: touch;
       }
-      .drum-pads {
+      .grid-bar {
+        flex: 0 0 auto;
+        width: min(1120px, 100%);
+        margin-inline: auto;
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 8px;
+        padding: 0 18px 10px;
+      }
+      .grid-bar-label {
+        color: var(--sub);
+        font-size: 12px;
+        font-weight: 900;
+        white-space: nowrap;
+      }
+      .grid-btn {
+        min-height: 44px;
+        padding: 7px 13px;
+        border: 1.5px solid var(--line);
+        border-radius: 999px;
+        background: var(--panel-2);
+        font-size: 13px;
+        font-weight: 900;
+        white-space: nowrap;
+      }
+      .grid-btn:disabled { opacity: 0.4; cursor: default; }
+      .grid-current {
+        min-width: 92px;
+        padding: 7px 10px;
+        border: 1.5px solid var(--editor-color);
+        border-radius: 999px;
+        text-align: center;
+        font-size: 15px;
+        font-weight: 900;
+        font-variant-numeric: tabular-nums;
+        white-space: nowrap;
+      }
+      .triplet-btn[aria-pressed="true"] {
+        border-color: var(--hihat);
+        background: color-mix(in srgb, var(--hihat) 24%, var(--panel-2));
+        color: var(--hihat);
+      }
+      .drum-beats {
         flex: 1 0 auto;
         display: grid;
-        grid-template-columns: repeat(4, 1fr);
         grid-auto-rows: 1fr;
         gap: 10px;
         min-height: 340px;
       }
+      .drum-beat-row {
+        display: grid;
+        gap: 8px;
+      }
+      .drum-beat-label {
+        position: sticky;
+        left: 0;
+        z-index: 3;
+        min-height: 46px;
+        padding: 3px 8px;
+        box-shadow: 6px 0 8px rgba(0, 0, 0, 0.35);
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        background: var(--panel-2);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: var(--sub);
+        font-size: 13px;
+        font-weight: 900;
+        white-space: nowrap;
+      }
       .drum-pad {
+        position: relative;
         min-height: 76px;
         padding: 8px 4px;
         font-size: 18px;
@@ -810,9 +926,7 @@
       .drum-pad:active { transform: scale(0.95); }
       .piano-roll {
         display: grid;
-        grid-template-columns: 72px repeat(16, minmax(44px, 1fr));
         gap: 4px;
-        min-width: 820px;
         padding: 2px;
       }
       .note-label {
@@ -845,6 +959,7 @@
         color: var(--sub);
       }
       .piano-cell {
+        position: relative;
         min-height: 46px;
         touch-action: pan-x pan-y;
         padding: 0;
@@ -863,6 +978,18 @@
         box-shadow: inset 0 -3px 0 rgba(0, 0, 0, 0.22), inset 0 2px 0 rgba(255, 255, 255, 0.35);
       }
       .piano-cell:active { transform: scale(0.92); }
+      /* 今の細かさより細かい場所にある音は、小さい点で知らせる */
+      .drum-pad.off-grid::after, .piano-cell.off-grid::after {
+        content: "";
+        position: absolute;
+        top: 5px;
+        right: 5px;
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: #11131a;
+        opacity: 0.65;
+      }
       .drum-pad.now, .piano-cell.now {
         outline: 2.5px solid var(--playhead);
         outline-offset: -2.5px;
@@ -1231,14 +1358,14 @@
         transform: scale(1.35);
       }
 
-      @media (min-width: 700px) {
-        .drum-pads { grid-template-columns: repeat(8, 1fr); }
-      }
       @media (max-width: 640px) {
-        .topbar-inner { gap: 10px; padding: 8px 10px; }
-        .top-title { font-size: 18px; }
-        .bpm-value { font-size: 20px; }
-        .settings-btn { padding-inline: 11px; }
+        .topbar-inner { gap: 8px; padding: 8px 10px; }
+        .top-title { font-size: 17px; }
+        .bpm-value { font-size: 19px; }
+        .bpm-unit { display: none; }
+        .grid-pill { padding-inline: 9px; gap: 5px; }
+        .grid-pill-label { font-size: 14px; }
+        .settings-btn { padding-inline: 10px; }
         main { padding-inline: 10px; padding-top: 14px; }
         .hint { font-size: 13px; }
         .track-head, .track-row {
@@ -1263,12 +1390,14 @@
         .bar-nav-btn { min-width: 40px; padding-inline: 8px; }
         .bar-nav-label { min-width: 70px; font-size: 13px; }
         .timbre-bar { padding-inline: 12px; }
+        .grid-bar { padding-inline: 12px; gap: 6px; }
+        .grid-current { min-width: 82px; }
         .settings-head { padding-inline: 14px; }
         .settings-body { padding-inline: 14px; }
         .settings-sheet { border-radius: 20px 20px 0 0; }
         .editor-close { padding-inline: 11px; }
         .editor-body { padding-inline: 10px; }
-        .drum-pads { gap: 8px; }
+        .drum-beats { gap: 8px; }
         .drum-pad { min-height: 68px; border-radius: 14px; }
         .transport-inner { gap: 8px; padding-inline: 10px; }
         .play-btn { width: 62px; height: 62px; }
@@ -1293,6 +1422,10 @@
         <div class="title-field">
           <span id="topTitle" class="top-title">新しい曲</span>
         </div>
+        <button id="gridPill" class="grid-pill" type="button" aria-pressed="false" title="押すと3連符のオン・オフが切り替わるよ">
+          <span id="gridPillLabel" class="grid-pill-label">16分</span>
+          <span id="gridPillTriplet" class="grid-pill-triplet">3連符オフ</span>
+        </button>
         <div class="top-bpm" aria-label="速さ">
           <span class="bpm-value" id="topBpm">120</span>
           <span class="bpm-unit">BPM</span>
@@ -1306,7 +1439,7 @@
 
     <main>
       <p id="loadError" class="load-error" role="alert" hidden>前の曲を読めませんでした</p>
-      <p class="hint">小節を押すと、その小節を直せるよ。▶を押すと、その小節から鳴るよ。トラックの名前を押すと音色が変えられて、右のマスを押すと画面いっぱいに直す画面が出るよ。トラックを消したいときは「消す」を2回押してね。</p>
+      <p class="hint">小節を押すと、その小節を直せるよ。▶を押すと、その小節から鳴るよ。トラックの名前を押すと音色が変えられて、右のマスを押すと画面いっぱいに直す画面が出るよ。直す画面で横に拡大すると、もっと細かい音が置けるよ。上の「16分」は今の細かさで、押すと3連符に切り替わるよ。</p>
 
       <div class="timeline-head">
         <h2>小節の並び</h2>
@@ -1332,7 +1465,7 @@
         <p id="addTrackHint" class="add-track-hint">押すとシンセのトラックが増えて、音色を選ぶ画面が開くよ</p>
       </div>
 
-      <p class="foot-note">曲はこの端末に自動で保存されるよ。曲名や速さ、WAVで保存は「設定」からできるよ。間違えたら「元に戻す」で戻せるよ。</p>
+      <p class="foot-note">曲はこの端末に自動で保存されるよ。曲名や速さ、プロジェクトの保存・読み込み、WAVで保存は「設定」からできるよ。間違えたら「元に戻す」で戻せるよ。</p>
     </main>
 
     <section id="editor" class="editor" role="dialog" aria-modal="false" aria-hidden="true" aria-labelledby="editorTitle">
@@ -1353,6 +1486,13 @@
         <p id="editorHint" class="editor-hint">マスを押すと音が置けるよ。もう一度押すと消えるよ。</p>
         <button id="editorUndoBtn" class="editor-delete undo-btn" type="button" disabled>元に戻す</button>
         <button id="editorDeleteBtn" class="editor-delete" type="button">このトラックを消す</button>
+      </div>
+      <div class="grid-bar" role="group" aria-label="音の細かさ">
+        <span class="grid-bar-label">音の細かさ</span>
+        <button id="zoomOutBtn" class="grid-btn" type="button" aria-label="横に縮小して、粗い音にする">− 縮小</button>
+        <span id="gridCurrent" class="grid-current" aria-live="polite">16分</span>
+        <button id="zoomInBtn" class="grid-btn" type="button" aria-label="横に拡大して、細かい音にする">＋ 拡大</button>
+        <button id="tripletBtn" class="grid-btn triplet-btn" type="button" aria-pressed="false">3連符 オフ</button>
       </div>
       <div class="timbre-bar">
         <button id="timbreToggle" class="timbre-toggle" type="button" aria-expanded="false" aria-controls="timbrePanel">
@@ -1409,8 +1549,25 @@
             <p class="setting-hint">オンだと、最後まで鳴ったら先頭に戻ってくり返すよ。</p>
           </div>
         </section>
+        <section class="settings-section" aria-label="プロジェクト">
+          <h3>プロジェクト</h3>
+          <div class="settings-actions">
+            <button id="projectSaveBtn" class="ghost-btn export-btn" type="button">プロジェクトを保存</button>
+            <button id="projectOpenBtn" class="ghost-btn project-open-btn" type="button">プロジェクトを開く</button>
+          </div>
+          <input id="projectFileInput" type="file" accept=".wdaw,application/octet-stream,application/json" hidden />
+          <div id="projectConfirm" class="project-confirm" hidden>
+            <p id="projectConfirmText"></p>
+            <div class="project-confirm-btns">
+              <button id="projectConfirmBtn" class="ghost-btn export-btn" type="button">この曲を開く</button>
+              <button id="projectCancelBtn" class="ghost-btn" type="button">やめる</button>
+            </div>
+          </div>
+          <p id="projectStatus" class="export-status" aria-live="polite"></p>
+          <p class="setting-hint">曲のデータを圧縮して、1つのファイル（.wdaw）で保存するよ。開くときは、そのファイルを選んでね。今の曲は、開く前に確かめてから置き換わるよ。</p>
+        </section>
         <section class="settings-section" aria-label="保存する">
-          <h3>保存する</h3>
+          <h3>音で保存する</h3>
           <div class="settings-actions">
             <button id="exportBtn" class="ghost-btn export-btn" type="button">WAVで保存</button>
           </div>
@@ -1466,9 +1623,20 @@
     <script>
       "use strict";
 
-      var STEPS = 16;
+      var STEPS = 16; // 小さい見本で使う16分の数
+      // 音の場所と長さはtickで持つ。4分=96、1小節=384。
+      // 16分=24、32分=12、16分3連=16で、どの細かさもぴったり表せる
+      var TICKS_PER_BAR = 384;
+      var TICKS_PER_STEP = TICKS_PER_BAR / STEPS; // 16分1つ = 24
+      // tickから秒への換算は、再生もWAV書き出しもこれを使う
+      function tickSeconds(ticks, bpm) {
+        return ticks * 60 / bpm / 96;
+      }
+      var ZOOM_MIN = -2;
+      var ZOOM_MAX = 2;
       var SAVE_KEY = "web-daw-v1";
       var BACKUP_KEY = "web-daw-v1-backup";
+      var BEFORE_V3_KEY = "web-daw-before-v3";
       var TYPES = {
         kick:    { name: "キック",         color: "#ff5a3c", vol: 0.9,  drum: true },
         snare:   { name: "スネア",         color: "#ffb020", vol: 0.85, drum: true },
@@ -1533,37 +1701,68 @@
       function notesOf(pattern, trackId) {
         return (pattern.notes && pattern.notes[trackId]) || [];
       }
-      function hasNote(pattern, track, step, midi) {
-        return notesOf(pattern, track.id).some(function (note) {
-          return note.step === step && (isDrumType(track.type) || note.midi === midi);
+      // 今の細かさ。拡大するほど細かく、3連符オンで3連符の細かさになる
+      function divisionFor(zoom, triplet) {
+        var base = Math.pow(2, zoom + 4); // 1小節あたり 4,8,16,32,64
+        return triplet ? base * 3 / 2 : base;
+      }
+      function gridLabelFor(zoom, triplet) {
+        return divisionFor(zoom, triplet) + "分" + (triplet ? "（3連符）" : "");
+      }
+      function currentDivision() {
+        return divisionFor(state.grid.zoom, state.grid.triplet);
+      }
+      function currentCellTicks() {
+        return TICKS_PER_BAR / currentDivision();
+      }
+      function currentGridLabel() {
+        return gridLabelFor(state.grid.zoom, state.grid.triplet);
+      }
+      function readGrid(value) {
+        var zoom = 0;
+        if (value && typeof value === "object" &&
+            typeof value.zoom === "number" && isFinite(value.zoom)) {
+          zoom = Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, Math.round(value.zoom)));
+        }
+        return { zoom: zoom, triplet: !!(value && value.triplet === true) };
+      }
+      // マスの範囲にある音。細かい音が粗いマスの中にあるときも見つける
+      function notesInCell(pattern, track, tick, cellTicks, midi) {
+        return notesOf(pattern, track.id).filter(function (note) {
+          return note.tick >= tick && note.tick < tick + cellTicks &&
+            (isDrumType(track.type) || note.midi === midi);
         });
+      }
+      function cellState(pattern, track, tick, cellTicks, midi) {
+        var found = notesInCell(pattern, track, tick, cellTicks, midi);
+        return {
+          on: found.length > 0,
+          // マスの頭にぴったり無い音だけのときは、点で知らせる
+          offGrid: found.length > 0 && !found.some(function (note) {
+            return note.tick === tick;
+          })
+        };
       }
       function sortNotes(list) {
         list.sort(function (a, b) {
-          return a.step - b.step || (a.midi || 0) - (b.midi || 0);
+          return a.tick - b.tick || (a.midi || 0) - (b.midi || 0);
         });
       }
-      function toggleNote(pattern, track, step, midi) {
+      // 光っているマスを押すと、その範囲の音を消す。
+      // 光っていないマスを押すと、マスの頭に音を置く
+      function toggleNote(pattern, track, tick, cellTicks, midi) {
         if (!pattern.notes) pattern.notes = {};
         var list = pattern.notes[track.id] || (pattern.notes[track.id] = []);
-        if (isDrumType(track.type)) {
-          var before = list.length;
+        var found = notesInCell(pattern, track, tick, cellTicks, midi);
+        if (found.length) {
           pattern.notes[track.id] = list.filter(function (note) {
-            return note.step !== step;
+            return found.indexOf(note) === -1;
           });
-          if (pattern.notes[track.id].length !== before) return false;
-          list = pattern.notes[track.id];
-          list.push({ step: step, len: 1 });
-          sortNotes(list);
-          return true;
+          return false;
         }
-        for (var i = 0; i < list.length; i++) {
-          if (list[i].step === step && list[i].midi === midi) {
-            list.splice(i, 1);
-            return false;
-          }
-        }
-        list.push({ step: step, midi: midi, len: 1 });
+        var note = { tick: tick, lenTicks: cellTicks };
+        if (!isDrumType(track.type)) note.midi = midi;
+        list.push(note);
         sortNotes(list);
         return true;
       }
@@ -1600,7 +1799,9 @@
         return { notes: notes };
       }
       function drumNotes(steps) {
-        return steps.map(function (step) { return { step: step, len: 1 }; });
+        return steps.map(function (step) {
+          return { tick: step * TICKS_PER_STEP, lenTicks: TICKS_PER_STEP };
+        });
       }
       function patternA(trackList) {
         var pattern = blankPattern(trackList);
@@ -1610,7 +1811,7 @@
         if (pattern.notes.clap) pattern.notes.clap = drumNotes([12]);
         var tune = { 0: 64, 2: 67, 4: 69, 6: 67, 7: 64, 8: 62, 10: 64, 12: 60, 14: 62, 15: 64 };
         pattern.notes.melody = Object.keys(tune).map(function (step) {
-          return { step: Number(step), midi: tune[step], len: 1 };
+          return { tick: Number(step) * TICKS_PER_STEP, midi: tune[step], lenTicks: TICKS_PER_STEP };
         });
         return pattern;
       }
@@ -1622,14 +1823,15 @@
         if (pattern.notes.clap) pattern.notes.clap = drumNotes([12]);
         var tune = { 0: 67, 2: 69, 4: 72, 6: 69, 8: 67, 10: 64, 12: 62, 14: 64 };
         pattern.notes.melody = Object.keys(tune).map(function (step) {
-          return { step: Number(step), midi: tune[step], len: 1 };
+          return { tick: Number(step) * TICKS_PER_STEP, midi: tune[step], lenTicks: TICKS_PER_STEP };
         });
         return pattern;
       }
       function initialState() {
         var tracks = defaultTracks();
         return {
-          v: 2,
+          v: 3,
+          grid: { zoom: 0, triplet: false },
           bpm: 120,
           loop: true,
           tracks: tracks,
@@ -1654,9 +1856,9 @@
         var notes = {};
         Object.keys(pattern.notes || {}).forEach(function (id) {
           notes[id] = pattern.notes[id].map(function (note) {
-            var copy = { step: note.step };
+            var copy = { tick: note.tick };
             if (typeof note.midi === "number") copy.midi = note.midi;
-            copy.len = note.len || 1;
+            copy.lenTicks = note.lenTicks || TICKS_PER_STEP;
             return copy;
           });
         });
@@ -1674,12 +1876,21 @@
         var result = [];
         var seen = {};
         list.forEach(function (item) {
-          if (!isRecord(item) || typeof item.step !== "number" || !isFinite(item.step)) return;
-          var step = Math.floor(item.step);
-          if (step < 0 || step >= STEPS) return;
-          var len = typeof item.len === "number" && isFinite(item.len)
-            ? Math.min(STEPS - step, Math.max(1, Math.round(item.len))) : 1;
-          var note = { step: step };
+          if (!isRecord(item)) return;
+          // 新しい形は tick、古い形（16分だけ）は step で持っている
+          var rawTick = typeof item.tick === "number" && isFinite(item.tick)
+            ? item.tick
+            : typeof item.step === "number" && isFinite(item.step)
+              ? item.step * TICKS_PER_STEP : null;
+          if (rawTick === null) return;
+          var tick = Math.floor(rawTick);
+          if (tick < 0 || tick >= TICKS_PER_BAR) return;
+          var rawLen = typeof item.lenTicks === "number" && isFinite(item.lenTicks)
+            ? item.lenTicks
+            : typeof item.len === "number" && isFinite(item.len)
+              ? item.len * TICKS_PER_STEP : TICKS_PER_STEP;
+          var lenTicks = Math.min(TICKS_PER_BAR - tick, Math.max(1, Math.round(rawLen)));
+          var note = { tick: tick };
           if (!isDrumType(track.type)) {
             // 高さが無い・範囲の外の音も消さずに、鳴らせる高さに直す
             note.midi = normalizeMidi(item.midi, track.type);
@@ -1687,20 +1898,20 @@
             // ドラムの間は高さを隠して持っておく。音階のある音に戻すと復活する
             note.midi = Math.min(127, Math.max(0, Math.round(item.midi)));
           }
-          note.len = len;
-          var key = step + "/" + (typeof note.midi === "number" ? note.midi : "");
+          note.lenTicks = lenTicks;
+          var key = tick + "/" + (typeof note.midi === "number" ? note.midi : "");
           if (seen[key]) return;
           seen[key] = true;
           result.push(note);
         });
         // 同じ場所に高さのある音と無い音が重なったら、高さのある方を残す
         if (isDrumType(track.type)) {
-          var stepsWithMidi = {};
+          var ticksWithMidi = {};
           result.forEach(function (note) {
-            if (typeof note.midi === "number") stepsWithMidi[note.step] = true;
+            if (typeof note.midi === "number") ticksWithMidi[note.tick] = true;
           });
           result = result.filter(function (note) {
-            return typeof note.midi === "number" || !stepsWithMidi[note.step];
+            return typeof note.midi === "number" || !ticksWithMidi[note.tick];
           });
         }
         sortNotes(result);
@@ -1714,7 +1925,7 @@
           if (!isBoolRow(row) && isRecord(source.tracks)) row = source.tracks[track.id];
           if (!isBoolRow(row)) return null;
           row.forEach(function (on, step) {
-            if (on) result.push({ step: step, len: 1 });
+            if (on) result.push({ tick: step * TICKS_PER_STEP, lenTicks: TICKS_PER_STEP });
           });
           return result;
         }
@@ -1725,7 +1936,7 @@
         var top = TYPES[track.type].topMidi;
         rows.forEach(function (row, index) {
           row.forEach(function (on, step) {
-            if (on) result.push({ step: step, midi: top - index, len: 1 });
+            if (on) result.push({ tick: step * TICKS_PER_STEP, midi: top - index, lenTicks: TICKS_PER_STEP });
           });
         });
         sortNotes(result);
@@ -1800,135 +2011,166 @@
         if (typeof value !== "number" || !isFinite(value)) return 0;
         return Math.min(length - 1, Math.max(0, Math.floor(value)));
       }
+      // 保存した曲のデータを、今の形に直して読む。
+      // 読めないときは null を返して、呼び出し側で今の曲を守る
+      var savedDataPartial = false;
+      function stateFromSavedData(saved) {
+        var initial = initialState();
+        savedDataPartial = false;
+        if (!isRecord(saved)) return null;
+
+        if (saved.v === 2 || saved.v === 3) {
+          if (!isRecord(saved.patterns) || !Array.isArray(saved.song) ||
+              saved.song.length === 0 || saved.song.length > 512) {
+            return null;
+          }
+          var trackList = readTracks(saved.tracks);
+          var patterns = {};
+          var song = [];
+          saved.song.forEach(function (id) {
+            if (typeof id !== "string") return;
+            if (!patterns[id]) {
+              var source = saved.patterns[id];
+              if (!isRecord(source)) return;
+              var repaired = patternFromReadable(source, blankPattern(trackList), trackList);
+              if (!repaired.found) return;
+              patterns[id] = repaired.pattern;
+            }
+            song.push(id);
+          });
+          if (song.length === 0) return null;
+          // 一部の小節だけ読めなかったときは、元のデータを退避できるよう知らせる
+          if (song.length < saved.song.length) savedDataPartial = true;
+          var nextNumber = 1;
+          Object.keys(patterns).forEach(function (id) {
+            var match = /^p(\d+)$/.exec(id);
+            if (match) nextNumber = Math.max(nextNumber, Number(match[1]) + 1);
+          });
+          if (typeof saved.nextPatternNumber === "number" && isFinite(saved.nextPatternNumber)) {
+            nextNumber = Math.max(nextNumber, Math.floor(saved.nextPatternNumber));
+          }
+          var nextTrack = 1;
+          trackList.forEach(function (track) {
+            var match = /^t(\d+)$/.exec(track.id);
+            if (match) nextTrack = Math.max(nextTrack, Number(match[1]) + 1);
+          });
+          if (typeof saved.nextTrackNumber === "number" && isFinite(saved.nextTrackNumber)) {
+            nextTrack = Math.max(nextTrack, Math.floor(saved.nextTrackNumber));
+          }
+          return {
+            v: 3,
+            grid: readGrid(saved.grid),
+            bpm: readBpm(saved.bpm, initial.bpm),
+            loop: typeof saved.loop === "boolean" ? saved.loop : true,
+            tracks: trackList,
+            patterns: patterns,
+            song: song,
+            title: readTitle(saved.title),
+            selectedBar: readSelectedBar(saved.selectedBar, song.length),
+            nextPatternNumber: nextNumber,
+            nextTrackNumber: nextTrack,
+            volume: readVolume(saved.volume, initial.volume)
+          };
+        }
+
+        if (saved.v === 1) {
+          if (!isRecord(saved.patterns) ||
+              !isValidLegacyPattern(saved.patterns.A) ||
+              !isValidLegacyPattern(saved.patterns.B)) {
+            return null;
+          }
+          var defaults = legacyTracks();
+          applyLegacySettings(defaults, saved);
+          var chainEnabled = typeof saved.chainEnabled === "boolean" ? saved.chainEnabled : true;
+          var wasB = saved.currentPattern === "B";
+          return {
+            v: 3,
+            grid: readGrid(null),
+            bpm: readBpm(saved.bpm, initial.bpm),
+            loop: typeof saved.loopEnabled === "boolean" ? saved.loopEnabled : true,
+            tracks: defaults,
+            patterns: {
+              p1: patternFromReadable(saved.patterns.A, blankPattern(defaults), defaults).pattern,
+              p2: patternFromReadable(saved.patterns.B, blankPattern(defaults), defaults).pattern
+            },
+            song: chainEnabled ? ["p1", "p2"] : [wasB ? "p2" : "p1"],
+            title: readTitle(saved.title),
+            selectedBar: chainEnabled && wasB ? 1 : 0,
+            nextPatternNumber: 3,
+            nextTrackNumber: 1,
+            volume: readVolume(saved.volume, initial.volume)
+          };
+        }
+
+        if (saved.v !== undefined) return null;
+
+        var oldDefaults = legacyTracks();
+        applyLegacySettings(oldDefaults, saved);
+        var migrated = patternFromReadable(saved, initial.patterns.p1, oldDefaults);
+        if (!migrated.found) return null;
+        return {
+          v: 3,
+          grid: readGrid(null),
+          bpm: readBpm(saved.bpm, initial.bpm),
+          loop: true,
+          tracks: oldDefaults,
+          patterns: { p1: migrated.pattern },
+          song: ["p1"],
+          title: "新しい曲",
+          selectedBar: 0,
+          nextPatternNumber: 2,
+          nextTrackNumber: 1,
+          volume: readVolume(saved.volume, initial.volume)
+        };
+      }
       var unreadableSavedRaw = null;
+      var partialSavedRaw = null;
+      var beforeV3Raw = null;
       function loadState() {
         var initial = initialState();
         var raw = null;
-        function unreadable() {
-          if (raw) unreadableSavedRaw = raw;
-          return initial;
-        }
         try {
           raw = localStorage.getItem(SAVE_KEY);
           if (!raw) return initial;
           var saved = JSON.parse(raw);
-          if (!isRecord(saved)) return unreadable();
-
-          if (saved.v === 2) {
-            if (!isRecord(saved.patterns) || !Array.isArray(saved.song) ||
-                saved.song.length === 0 || saved.song.length > 512) {
-              return unreadable();
-            }
-            var trackList = readTracks(saved.tracks);
-            var patterns = {};
-            var song = [];
-            saved.song.forEach(function (id) {
-              if (typeof id !== "string") return;
-              if (!patterns[id]) {
-                var source = saved.patterns[id];
-                if (!isRecord(source)) return;
-                var repaired = patternFromReadable(source, blankPattern(trackList), trackList);
-                if (!repaired.found) return;
-                patterns[id] = repaired.pattern;
-              }
-              song.push(id);
-            });
-            if (song.length === 0) return unreadable();
-            var nextNumber = 1;
-            Object.keys(patterns).forEach(function (id) {
-              var match = /^p(\d+)$/.exec(id);
-              if (match) nextNumber = Math.max(nextNumber, Number(match[1]) + 1);
-            });
-            if (typeof saved.nextPatternNumber === "number" && isFinite(saved.nextPatternNumber)) {
-              nextNumber = Math.max(nextNumber, Math.floor(saved.nextPatternNumber));
-            }
-            var nextTrack = 1;
-            trackList.forEach(function (track) {
-              var match = /^t(\d+)$/.exec(track.id);
-              if (match) nextTrack = Math.max(nextTrack, Number(match[1]) + 1);
-            });
-            if (typeof saved.nextTrackNumber === "number" && isFinite(saved.nextTrackNumber)) {
-              nextTrack = Math.max(nextTrack, Math.floor(saved.nextTrackNumber));
-            }
-            return {
-              v: 2,
-              bpm: readBpm(saved.bpm, initial.bpm),
-              loop: typeof saved.loop === "boolean" ? saved.loop : true,
-              tracks: trackList,
-              patterns: patterns,
-              song: song,
-              title: readTitle(saved.title),
-              selectedBar: readSelectedBar(saved.selectedBar, song.length),
-              nextPatternNumber: nextNumber,
-              nextTrackNumber: nextTrack,
-              volume: readVolume(saved.volume, initial.volume)
-            };
+          var loaded = stateFromSavedData(saved);
+          if (loaded) {
+            if (savedDataPartial) partialSavedRaw = raw;
+            // 古い形から変換したら、変換前の原文を退避しておく
+            if (!isRecord(saved) || saved.v !== 3) beforeV3Raw = raw;
+            return loaded;
           }
-
-          if (saved.v === 1) {
-            if (!isRecord(saved.patterns) ||
-                !isValidLegacyPattern(saved.patterns.A) ||
-                !isValidLegacyPattern(saved.patterns.B)) {
-              return unreadable();
-            }
-            var defaults = legacyTracks();
-            applyLegacySettings(defaults, saved);
-            var chainEnabled = typeof saved.chainEnabled === "boolean" ? saved.chainEnabled : true;
-            var wasB = saved.currentPattern === "B";
-            return {
-              v: 2,
-              bpm: readBpm(saved.bpm, initial.bpm),
-              loop: typeof saved.loopEnabled === "boolean" ? saved.loopEnabled : true,
-              tracks: defaults,
-              patterns: {
-                p1: patternFromReadable(saved.patterns.A, blankPattern(defaults), defaults).pattern,
-                p2: patternFromReadable(saved.patterns.B, blankPattern(defaults), defaults).pattern
-              },
-              song: chainEnabled ? ["p1", "p2"] : [wasB ? "p2" : "p1"],
-              title: readTitle(saved.title),
-              selectedBar: chainEnabled && wasB ? 1 : 0,
-              nextPatternNumber: 3,
-              nextTrackNumber: 1,
-              volume: readVolume(saved.volume, initial.volume)
-            };
-          }
-
-          if (saved.v !== undefined) return unreadable();
-
-          var oldDefaults = legacyTracks();
-          applyLegacySettings(oldDefaults, saved);
-          var migrated = patternFromReadable(saved, initial.patterns.p1, oldDefaults);
-          if (!migrated.found) return unreadable();
-          return {
-            v: 2,
-            bpm: readBpm(saved.bpm, initial.bpm),
-            loop: true,
-            tracks: oldDefaults,
-            patterns: { p1: migrated.pattern },
-            song: ["p1"],
-            title: "新しい曲",
-            selectedBar: 0,
-            nextPatternNumber: 2,
-            nextTrackNumber: 1,
-            volume: readVolume(saved.volume, initial.volume)
-          };
         } catch (error) {
-          return unreadable();
+          // 読めなかった分は下で退避する
         }
+        if (raw) unreadableSavedRaw = raw;
+        return initial;
       }
       var state = loadState();
-      // 読めなかった元の文字列は、上書きする前に退避しておく。
-      // 退避がすでにあるときは、そちらを消さない
-      if (unreadableSavedRaw) {
-        try {
-          if (localStorage.getItem(BACKUP_KEY) === null) {
-            localStorage.setItem(BACKUP_KEY, unreadableSavedRaw);
+      // 読めなかった元・一部だけ読めた元・変換前の元の文字列は、
+      // 上書きする前に退避しておく。退避がすでにあるときは、そちらを消さない
+      (function stashSavedRaw() {
+        function stash(key, raw) {
+          if (!raw) return;
+          try {
+            if (localStorage.getItem(key) === null) {
+              localStorage.setItem(key, raw);
+            }
+          } catch (error) {
+            // 退避できない環境でも、知らせだけは出す
           }
-        } catch (error) {
-          // 退避できない環境でも、知らせだけは出す
         }
-        document.getElementById("loadError").hidden = false;
-      }
+        stash(BACKUP_KEY, unreadableSavedRaw || partialSavedRaw);
+        stash(BEFORE_V3_KEY, beforeV3Raw);
+        var loadError = document.getElementById("loadError");
+        if (unreadableSavedRaw) {
+          loadError.hidden = false;
+        } else if (partialSavedRaw) {
+          loadError.textContent =
+            "一部の小節を読めなかったよ。読めた分だけ開いて、元のデータは退避してあるよ。";
+          loadError.hidden = false;
+        }
+      })();
       function save() {
         try {
           localStorage.setItem(SAVE_KEY, JSON.stringify(state));
@@ -2417,7 +2659,7 @@
       function previewNote(midi, track) {
         if (!ensureAudio()) return;
         resumeAudio();
-        var stepDuration = 60 / state.bpm / 4;
+        var stepDuration = tickSeconds(currentCellTicks(), state.bpm);
         var player = MELODY_PLAYERS[track.type] || playSynth;
         player(midi, ctx.currentTime + 0.01, stepDuration, previewBus(track), 1);
       }
@@ -2477,6 +2719,21 @@
       var exportBtn = document.getElementById("exportBtn");
       var exportStatus = document.getElementById("exportStatus");
       var beatDots = document.querySelectorAll(".beat-dots span");
+      var gridPill = document.getElementById("gridPill");
+      var gridPillLabel = document.getElementById("gridPillLabel");
+      var gridPillTriplet = document.getElementById("gridPillTriplet");
+      var gridCurrent = document.getElementById("gridCurrent");
+      var zoomInBtn = document.getElementById("zoomInBtn");
+      var zoomOutBtn = document.getElementById("zoomOutBtn");
+      var tripletBtn = document.getElementById("tripletBtn");
+      var projectSaveBtn = document.getElementById("projectSaveBtn");
+      var projectOpenBtn = document.getElementById("projectOpenBtn");
+      var projectFileInput = document.getElementById("projectFileInput");
+      var projectConfirm = document.getElementById("projectConfirm");
+      var projectConfirmText = document.getElementById("projectConfirmText");
+      var projectConfirmBtn = document.getElementById("projectConfirmBtn");
+      var projectCancelBtn = document.getElementById("projectCancelBtn");
+      var projectStatus = document.getElementById("projectStatus");
       var trackEls = {};
       var disarmClear = null;
       var disarmDelete = null;
@@ -2496,8 +2753,12 @@
           button.title = last ? "元に戻す：" + last.label : "";
         });
       }
-      function pushUndo(label) {
-        undoStack.push({ label: label, state: JSON.parse(JSON.stringify(state)) });
+      function pushUndo(label, fullRestore) {
+        undoStack.push({
+          label: label,
+          fullRestore: !!fullRestore,
+          state: JSON.parse(JSON.stringify(state))
+        });
         if (undoStack.length > 40) undoStack.shift();
         refreshUndoButtons();
       }
@@ -2506,13 +2767,18 @@
         if (!entry) return;
         var current = state;
         state = entry.state;
-        // テンポ・音量・曲名・ループ・ミュートは「元に戻す」の対象にしない
-        ["bpm", "volume", "title", "loop"].forEach(function (key) { state[key] = current[key]; });
-        state.tracks.forEach(function (track) {
-          current.tracks.forEach(function (now) {
-            if (now.id === track.id) { track.vol = now.vol; track.mute = now.mute; }
+        if (!entry.fullRestore) {
+          // テンポ・音量・曲名・ループ・細かさ・ミュートは「元に戻す」の対象にしない。
+          // プロジェクトを開く前へ戻すときだけ、全部そのまま戻す
+          ["bpm", "volume", "title", "loop", "grid"].forEach(function (key) {
+            state[key] = current[key];
           });
-        });
+          state.tracks.forEach(function (track) {
+            current.tracks.forEach(function (now) {
+              if (now.id === track.id) { track.vol = now.vol; track.mute = now.mute; }
+            });
+          });
+        }
         refreshUndoButtons();
         if (disarmClear) disarmClear();
         if (disarmDelete) disarmDelete();
@@ -2526,11 +2792,11 @@
           if (!trackExists(id)) dropTrackBus(id);
         });
         if (isPlaying) {
-          var totalSteps = state.song.length * STEPS;
-          if (nextGlobalStep > totalSteps) {
-            nextGlobalStep = state.loop ? nextGlobalStep % totalSteps : totalSteps;
+          var totalTicks = state.song.length * TICKS_PER_BAR;
+          if (nextGlobalTick > totalTicks) {
+            nextGlobalTick = state.loop ? nextGlobalTick % totalTicks : totalTicks;
           }
-          if (endScheduled && nextGlobalStep < totalSteps) {
+          if (endScheduled && nextGlobalTick < totalTicks) {
             drawQueue = drawQueue.filter(function (item) { return !item.end; });
             endScheduled = false;
             scheduler();
@@ -2727,7 +2993,9 @@
         if (isDrumType(track.type)) {
           preview.className = "mini-preview mini-steps";
           var onSteps = {};
-          notes.forEach(function (note) { onSteps[note.step] = true; });
+          notes.forEach(function (note) {
+            onSteps[Math.floor(note.tick / TICKS_PER_STEP)] = true;
+          });
           for (var step = 0; step < STEPS; step++) {
             var miniStep = document.createElement("span");
             miniStep.className = "mini-step" + (onSteps[step] ? " on" : "");
@@ -2740,7 +3008,7 @@
         notes.forEach(function (note) {
           var dot = document.createElement("span");
           dot.className = "mini-note";
-          dot.style.left = ((note.step + 0.5) / STEPS * 100) + "%";
+          dot.style.left = ((note.tick + (note.lenTicks || TICKS_PER_STEP) / 2) / TICKS_PER_BAR * 100) + "%";
           dot.style.top = ((top - playableMidi(note, track) + 0.5) / 13 * 100) + "%";
           preview.appendChild(dot);
         });
@@ -2814,7 +3082,9 @@
         refs.preview.classList.toggle("compact2", state.tracks.length > 9);
         state.tracks.forEach(function (track) {
           var onSteps = {};
-          notesOf(pattern, track.id).forEach(function (note) { onSteps[note.step] = true; });
+          notesOf(pattern, track.id).forEach(function (note) {
+            onSteps[Math.floor(note.tick / TICKS_PER_STEP)] = true;
+          });
           var row = document.createElement("span");
           row.className = "bar-row";
           row.style.setProperty("--row-color", track.color);
@@ -2991,7 +3261,7 @@
         });
         if (shownBar >= index) shownBar += 1;
         if (!isPlaying || endScheduled) return;
-        if (index <= Math.floor(nextGlobalStep / STEPS)) nextGlobalStep += STEPS;
+        if (index <= Math.floor(nextGlobalTick / TICKS_PER_BAR)) nextGlobalTick += TICKS_PER_BAR;
       }
       function adjustPlaybackForDelete(index) {
         var newLength = state.song.length - 1;
@@ -3004,14 +3274,14 @@
         else if (shownBar === index) shownBar = Math.min(index, newLength - 1);
         if (!isPlaying) return;
         if (endScheduled) {
-          nextGlobalStep = newLength * STEPS;
+          nextGlobalTick = newLength * TICKS_PER_BAR;
           return;
         }
-        var currentBar = Math.floor(nextGlobalStep / STEPS);
+        var currentBar = Math.floor(nextGlobalTick / TICKS_PER_BAR);
         if (index < currentBar) {
-          nextGlobalStep -= STEPS;
+          nextGlobalTick -= TICKS_PER_BAR;
         } else if (index === currentBar && index >= newLength) {
-          nextGlobalStep = (newLength - 1) * STEPS + (nextGlobalStep % STEPS);
+          nextGlobalTick = (newLength - 1) * TICKS_PER_BAR + (nextGlobalTick % TICKS_PER_BAR);
         }
       }
       function addBar() {
@@ -3139,25 +3409,25 @@
           var seen = {};
           var result = [];
           pattern.notes[track.id].forEach(function (item) {
-            var note = { step: item.step, len: item.len || 1 };
+            var note = { tick: item.tick, lenTicks: item.lenTicks || TICKS_PER_STEP };
             if (!isDrumType(track.type)) {
               note.midi = normalizeMidi(item.midi, track.type);
             } else if (typeof item.midi === "number" && isFinite(item.midi)) {
               note.midi = item.midi;
             }
-            var key = note.step + "/" +
+            var key = note.tick + "/" +
               (typeof note.midi === "number" ? note.midi : "");
             if (seen[key]) return;
             seen[key] = true;
             result.push(note);
           });
           if (isDrumType(track.type)) {
-            var stepsWithMidi = {};
+            var ticksWithMidi = {};
             result.forEach(function (note) {
-              if (typeof note.midi === "number") stepsWithMidi[note.step] = true;
+              if (typeof note.midi === "number") ticksWithMidi[note.tick] = true;
             });
             result = result.filter(function (note) {
-              return typeof note.midi === "number" || !stepsWithMidi[note.step];
+              return typeof note.midi === "number" || !ticksWithMidi[note.tick];
             });
           }
           sortNotes(result);
@@ -3398,6 +3668,75 @@
       var editorTimbreAutoOpened = false;
       var editorStepEls = [];
       var lastEditorOpener = null;
+      var shownTick = -1;
+      var editorNowCol = -2;
+
+      /* ---------- 音の細かさ（拡大・3連符） ---------- */
+      function refreshGridControls() {
+        var label = currentGridLabel();
+        gridPillLabel.textContent = currentDivision() + "分";
+        gridPillTriplet.textContent = state.grid.triplet ? "3連符オン" : "3連符オフ";
+        gridPill.setAttribute("aria-pressed", state.grid.triplet ? "true" : "false");
+        gridPill.setAttribute(
+          "aria-label",
+          "今は" + label + "で入力するよ。押すと3連符を" +
+            (state.grid.triplet ? "オフ" : "オン") + "にする"
+        );
+        gridCurrent.textContent = label;
+        tripletBtn.textContent = state.grid.triplet ? "3連符 オン" : "3連符 オフ";
+        tripletBtn.setAttribute("aria-pressed", state.grid.triplet ? "true" : "false");
+        zoomInBtn.disabled = state.grid.zoom >= ZOOM_MAX;
+        zoomOutBtn.disabled = state.grid.zoom <= ZOOM_MIN;
+      }
+      // 細かさを変えても、見ていた場所が大きくずれないようにする
+      function changeGrid(mutator) {
+        var ratio = null;
+        var scrollTop = editorBody.scrollTop;
+        if (editorOpen && editorBody.scrollWidth > 0) {
+          // 左端に見えている場所を、そのまま左端に残す
+          ratio = editorBody.scrollLeft / editorBody.scrollWidth;
+        }
+        mutator();
+        refreshGridControls();
+        if (editorOpen) {
+          renderEditor();
+          editorBody.scrollTop = scrollTop;
+          editorBody.scrollLeft = ratio !== null
+            ? ratio * editorBody.scrollWidth
+            : 0;
+        }
+        save();
+      }
+      function setZoom(zoom) {
+        var next = Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, zoom));
+        if (next === state.grid.zoom) return;
+        changeGrid(function () { state.grid.zoom = next; });
+      }
+      function setTriplet(on) {
+        if (on === state.grid.triplet) return;
+        changeGrid(function () { state.grid.triplet = on; });
+      }
+      zoomInBtn.addEventListener("click", function () {
+        setZoom(state.grid.zoom + 1);
+      });
+      zoomOutBtn.addEventListener("click", function () {
+        setZoom(state.grid.zoom - 1);
+      });
+      tripletBtn.addEventListener("click", function () {
+        setTriplet(!state.grid.triplet);
+      });
+      gridPill.addEventListener("click", function () {
+        setTriplet(!state.grid.triplet);
+      });
+      var lastWheelZoomAt = 0;
+      editorBody.addEventListener("wheel", function (event) {
+        if (!event.ctrlKey && !event.metaKey) return;
+        event.preventDefault();
+        var now = Date.now();
+        if (now - lastWheelZoomAt < 160) return;
+        lastWheelZoomAt = now;
+        setZoom(state.grid.zoom + (event.deltaY < 0 ? 1 : -1));
+      }, { passive: false });
 
       function refreshEditorBarNav() {
         editorBarLabel.textContent =
@@ -3512,60 +3851,103 @@
       }
       function renderEditor() {
         var track = trackById(editorTrackId);
+        var division = currentDivision();
+        var cellTicks = currentCellTicks();
         resetEditorDelete();
         editorDeleteBtn.style.display = state.tracks.length <= 1 ? "none" : "";
         editor.style.setProperty("--editor-color", track.color);
         editorKind.textContent = isDrumType(track.type)
           ? "ドラム" : TYPES[track.type].name;
         editorTitle.textContent = track.name;
-        editorHint.textContent = isDrumType(track.type)
-          ? "マスを押すと音が置けるよ。もう一度押すと消えるよ。"
-          : "横が時間、縦が音の高さだよ。マスを押すと音が置けるよ。";
+        editorHint.textContent =
+          "今は" + currentGridLabel() + "で置けるよ。マスを押すと音が置けて、" +
+          "光っているマスを押すと消えるよ。" +
+          (isDrumType(track.type) ? "" : "横が時間、縦が音の高さだよ。");
         refreshTimbrePanel(track);
+        refreshGridControls();
         editorBody.innerHTML = "";
+        editorNowCol = -2;
         editorStepEls = [];
-        for (var i = 0; i < STEPS; i++) editorStepEls.push([]);
+        for (var i = 0; i < division; i++) editorStepEls.push([]);
+
+        function paintCell(element, tick, midi) {
+          var cell = cellState(selectedPatternData(), track, tick, cellTicks, midi);
+          element.classList.toggle("on", cell.on);
+          element.classList.toggle("off-grid", cell.offGrid);
+          element.setAttribute("aria-pressed", cell.on ? "true" : "false");
+          return cell.on;
+        }
+        function onCellTap(element, tick, midi) {
+          pushUndo("音の付け外し");
+          var nowOn = toggleNote(selectedPatternData(), track, tick, cellTicks, midi);
+          paintCell(element, tick, midi);
+          renderTrackPreview(track.id);
+          updateBarPreview(state.selectedBar);
+          save();
+          if (nowOn) {
+            if (isDrumType(track.type)) previewDrum(track);
+            else previewNote(midi, track);
+          }
+        }
 
         if (isDrumType(track.type)) {
-          var pads = document.createElement("div");
-          pads.className = "drum-pads";
-          for (var step = 0; step < STEPS; step++) {
-            (function (step) {
-              var isOn = hasNote(selectedPatternData(), track, step);
-              var pad = document.createElement("button");
-              pad.type = "button";
-              pad.className = "drum-pad" + (step % 4 === 0 ? " beat" : "") + (isOn ? " on" : "");
-              pad.setAttribute("aria-pressed", isOn ? "true" : "false");
-              pad.setAttribute(
-                "aria-label",
-                barLabel(state.selectedBar) + "、" + track.name + "、" + (step + 1) + "つ目のマス"
-              );
-              var number = document.createElement("span");
-              number.textContent = String(step + 1);
-              var small = document.createElement("small");
-              small.textContent = step % 4 === 0 ? (step / 4 + 1) + "拍目" : "";
-              pad.appendChild(number);
-              pad.appendChild(small);
-              var padWasDragged = guardDragTap(pad);
-              pad.addEventListener("click", function () {
-                if (padWasDragged()) return;
-                pushUndo("音の付け外し");
-                var nowOn = toggleNote(selectedPatternData(), track, step);
-                pad.classList.toggle("on", nowOn);
-                pad.setAttribute("aria-pressed", nowOn ? "true" : "false");
-                renderTrackPreview(track.id);
-                updateBarPreview(state.selectedBar);
-                save();
-                if (nowOn) previewDrum(track);
-              });
-              editorStepEls[step].push(pad);
-              pads.appendChild(pad);
-            })(step);
+          // 拍ごとに1行。拡大するほど1拍の中のマスが増えて、横に広がる
+          var perBeat = division / 4;
+          var rows = perBeat >= 1 ? 4 : 2;
+          var perRow = division / rows;
+          var beats = document.createElement("div");
+          beats.className = "drum-beats";
+          beats.style.minWidth = (64 + perRow * 52) + "px";
+          for (var rowIndex = 0; rowIndex < rows; rowIndex++) {
+            (function (rowIndex) {
+              var rowEl = document.createElement("div");
+              rowEl.className = "drum-beat-row";
+              rowEl.style.gridTemplateColumns =
+                "56px repeat(" + perRow + ", minmax(44px, 1fr))";
+              var beatLabel = document.createElement("span");
+              beatLabel.className = "drum-beat-label";
+              beatLabel.textContent = perBeat >= 1
+                ? (rowIndex + 1) + "拍目"
+                : (rowIndex * 2 + 1) + "・" + (rowIndex * 2 + 2) + "拍目";
+              rowEl.appendChild(beatLabel);
+              for (var col = 0; col < perRow; col++) {
+                (function (col) {
+                  var cellIndex = rowIndex * perRow + col;
+                  var tick = cellIndex * cellTicks;
+                  var pad = document.createElement("button");
+                  pad.type = "button";
+                  pad.className = "drum-pad" + (col === 0 ? " beat" : "");
+                  pad.setAttribute(
+                    "aria-label",
+                    barLabel(state.selectedBar) + "、" + track.name + "、" +
+                      currentGridLabel() + "の" + (cellIndex + 1) + "つ目のマス"
+                  );
+                  var number = document.createElement("span");
+                  number.textContent = String(col + 1);
+                  var small = document.createElement("small");
+                  small.textContent = col === 0 ? beatLabel.textContent : "";
+                  pad.appendChild(number);
+                  pad.appendChild(small);
+                  paintCell(pad, tick);
+                  var padWasDragged = guardDragTap(pad);
+                  pad.addEventListener("click", function () {
+                    if (padWasDragged()) return;
+                    onCellTap(pad, tick);
+                  });
+                  editorStepEls[cellIndex].push(pad);
+                  rowEl.appendChild(pad);
+                })(col);
+              }
+              beats.appendChild(rowEl);
+            })(rowIndex);
           }
-          editorBody.appendChild(pads);
+          editorBody.appendChild(beats);
         } else {
           var pianoRoll = document.createElement("div");
           pianoRoll.className = "piano-roll";
+          pianoRoll.style.gridTemplateColumns =
+            "72px repeat(" + division + ", minmax(46px, 1fr))";
+          pianoRoll.style.minWidth = (72 + division * 50) + "px";
           for (var row = 0; row < 13; row++) {
             (function (row) {
               var midi = TYPES[track.type].topMidi - row;
@@ -3589,37 +3971,30 @@
               });
               pianoRoll.appendChild(label);
 
-              for (var step = 0; step < STEPS; step++) {
-                (function (step) {
-                  var isOn = hasNote(selectedPatternData(), track, step, midi);
+              for (var col = 0; col < division; col++) {
+                (function (col) {
+                  var tick = col * cellTicks;
                   var cell = document.createElement("button");
                   cell.type = "button";
                   cell.className = "piano-cell" +
-                    (step % 4 === 0 ? " beat-start" : "") +
+                    (tick % 96 === 0 ? " beat-start" : "") +
                     (BLACK_ROWS[row] ? " black-row-cell" : "") +
-                    (row === 0 || row === 12 ? " c-row-cell" : "") +
-                    (isOn ? " on" : "");
-                  cell.setAttribute("aria-pressed", isOn ? "true" : "false");
+                    (row === 0 || row === 12 ? " c-row-cell" : "");
                   cell.setAttribute(
                     "aria-label",
                     barLabel(state.selectedBar) + "、" + NOTE_NAMES[row] +
-                    "（" + midiCode(midi) + "）、" + (step + 1) + "つ目のマス"
+                    "（" + midiCode(midi) + "）、" + currentGridLabel() +
+                    "の" + (col + 1) + "つ目のマス"
                   );
+                  paintCell(cell, tick, midi);
                   var cellWasDragged = guardDragTap(cell);
                   cell.addEventListener("click", function () {
                     if (cellWasDragged()) return;
-                    pushUndo("音の付け外し");
-                    var nowOn = toggleNote(selectedPatternData(), track, step, midi);
-                    cell.classList.toggle("on", nowOn);
-                    cell.setAttribute("aria-pressed", nowOn ? "true" : "false");
-                    renderTrackPreview(track.id);
-                    updateBarPreview(state.selectedBar);
-                    save();
-                    if (nowOn) previewNote(midi, track);
+                    onCellTap(cell, tick, midi);
                   });
-                  editorStepEls[step].push(cell);
+                  editorStepEls[col].push(cell);
                   pianoRoll.appendChild(cell);
-                })(step);
+                })(col);
               }
             })(row);
           }
@@ -3628,12 +4003,20 @@
         refreshEditorStep();
       }
       function refreshEditorStep() {
-        editorStepEls.forEach(function (elements, step) {
-          var isNow = editorOpen && shownStep === step && shownBar === state.selectedBar;
-          elements.forEach(function (element) {
-            element.classList.toggle("now", isNow);
+        var nowCol = editorOpen && shownTick >= 0 && shownBar === state.selectedBar
+          ? Math.floor(shownTick / currentCellTicks()) : -1;
+        if (nowCol === editorNowCol) return;
+        if (editorStepEls[editorNowCol]) {
+          editorStepEls[editorNowCol].forEach(function (element) {
+            element.classList.remove("now");
           });
-        });
+        }
+        editorNowCol = nowCol;
+        if (editorStepEls[nowCol]) {
+          editorStepEls[nowCol].forEach(function (element) {
+            element.classList.add("now");
+          });
+        }
       }
       prevBarBtn.addEventListener("click", function () {
         selectBar(state.selectedBar - 1, { scroll: true });
@@ -3648,7 +4031,7 @@
 
       /* ---------- 再生(先読み予約) ---------- */
       var isPlaying = false;
-      var nextGlobalStep = 0;
+      var nextGlobalTick = 0;
       var nextNoteTime = 0;
       var timerId = null;
       var rafId = null;
@@ -3658,14 +4041,13 @@
       var endScheduled = false;
       var playSession = 0;
 
-      function scheduleStep(patternId, step, time) {
+      function scheduleTick(patternId, tick, time) {
         var pattern = state.patterns[patternId];
-        var stepDuration = 60 / state.bpm / 4;
         state.tracks.forEach(function (track) {
           if (track.mute || track.vol <= 0) return;
           var drumPlayed = false;
           notesOf(pattern, track.id).forEach(function (note) {
-            if (note.step !== step) return;
+            if (note.tick !== tick) return;
             if (isDrumType(track.type)) {
               // 高さの違う音が重なっていても、ドラムは1回だけ鳴らす
               if (drumPlayed) return;
@@ -3673,7 +4055,9 @@
               DRUM_PLAYERS[track.type](time, playBus(track), 1);
             } else {
               var player = MELODY_PLAYERS[track.type] || playSynth;
-              player(playableMidi(note, track), time, stepDuration, playBus(track), 1);
+              var noteDuration =
+                tickSeconds(note.lenTicks || TICKS_PER_STEP, state.bpm);
+              player(playableMidi(note, track), time, noteDuration, playBus(track), 1);
             }
           });
         });
@@ -3689,30 +4073,32 @@
           nextNoteTime = now + 0.05;
         }
         while (!endScheduled && nextNoteTime < ctx.currentTime + 0.1) {
-          var totalSteps = state.song.length * STEPS;
-          if (nextGlobalStep >= totalSteps) {
-            if (state.loop && nextGlobalStep === totalSteps) {
-              nextGlobalStep = 0;
-            } else if (nextGlobalStep > totalSteps) {
-              nextGlobalStep = (state.song.length - 1) * STEPS + (nextGlobalStep % STEPS);
+          var totalTicks = state.song.length * TICKS_PER_BAR;
+          if (nextGlobalTick >= totalTicks) {
+            if (state.loop && nextGlobalTick === totalTicks) {
+              nextGlobalTick = 0;
+            } else if (nextGlobalTick > totalTicks) {
+              nextGlobalTick = (state.song.length - 1) * TICKS_PER_BAR +
+                (nextGlobalTick % TICKS_PER_BAR);
             } else {
               endScheduled = true;
               drawQueue.push({ end: true, time: nextNoteTime });
               break;
             }
           }
-          var bar = Math.floor(nextGlobalStep / STEPS);
-          var step = nextGlobalStep % STEPS;
+          var bar = Math.floor(nextGlobalTick / TICKS_PER_BAR);
+          var tick = nextGlobalTick % TICKS_PER_BAR;
           var patternId = state.song[bar];
           if (!state.patterns[patternId]) {
-            nextGlobalStep += 1;
+            nextGlobalTick += 1;
+            nextNoteTime += tickSeconds(1, state.bpm);
             continue;
           }
-          scheduleStep(patternId, step, nextNoteTime);
-          drawQueue.push({ bar: bar, step: step, time: nextNoteTime });
-          nextNoteTime += 60 / state.bpm / 4;
-          nextGlobalStep += 1;
-          if (nextGlobalStep >= state.song.length * STEPS && !state.loop) {
+          scheduleTick(patternId, tick, nextNoteTime);
+          drawQueue.push({ bar: bar, tick: tick, time: nextNoteTime });
+          nextNoteTime += tickSeconds(1, state.bpm);
+          nextGlobalTick += 1;
+          if (nextGlobalTick >= state.song.length * TICKS_PER_BAR && !state.loop) {
             endScheduled = true;
             drawQueue.push({ end: true, time: nextNoteTime });
           }
@@ -3742,28 +4128,38 @@
       }
       function clearStepDisplay() {
         shownStep = -1;
+        shownTick = -1;
         shownBar = -1;
         refreshPlaybackDisplay();
       }
-      function showStep(bar, step) {
+      function showStep(bar, tick) {
         bar = Math.min(state.song.length - 1, Math.max(0, bar));
-        if (bar === shownBar && step === shownStep) return;
+        if (bar === shownBar && tick === shownTick) return;
         var barChanged = bar !== shownBar;
+        var step = Math.floor(tick / TICKS_PER_STEP);
+        var stepChanged = step !== shownStep;
         shownBar = bar;
+        shownTick = tick;
         shownStep = step;
-        refreshPlaybackDisplay();
+        // 細かい単位の移動では、直す画面の光るマスだけを動かす
+        if (stepChanged || barChanged) refreshPlaybackDisplay();
+        else refreshEditorStep();
         if (barChanged) scrollBarIntoView(bar, false);
       }
       function drawLoop() {
         if (!isPlaying || !ctx) return;
         var latest = null;
         var ended = false;
-        while (drawQueue.length && drawQueue[0].time <= ctx.currentTime) {
-          var item = drawQueue.shift();
+        var consumed = 0;
+        while (consumed < drawQueue.length &&
+               drawQueue[consumed].time <= ctx.currentTime) {
+          var item = drawQueue[consumed];
           if (item.end) ended = true;
           else latest = item;
+          consumed += 1;
         }
-        if (latest) showStep(latest.bar, latest.step);
+        if (consumed) drawQueue.splice(0, consumed);
+        if (latest) showStep(latest.bar, latest.tick);
         if (ended) {
           finishPlaying();
           return;
@@ -3808,7 +4204,7 @@
         isPlaying = true;
         playSession += 1;
         var bar = Math.min(state.song.length - 1, Math.max(0, fromBar || 0));
-        nextGlobalStep = bar * STEPS;
+        nextGlobalTick = bar * TICKS_PER_BAR;
         endScheduled = false;
         drawQueue.length = 0;
         clearStepDisplay();
@@ -3877,6 +4273,7 @@
         volumeInput.value = String(Math.round(state.volume * 100));
         volumeValue.textContent = Math.round(state.volume * 100) + "%";
         refreshLoopButton();
+        refreshGridControls();
       }
 
       songTitleInput.addEventListener("input", function () {
@@ -3913,7 +4310,7 @@
         if (state.loop && isPlaying && endScheduled) {
           drawQueue = drawQueue.filter(function (item) { return !item.end; });
           endScheduled = false;
-          nextGlobalStep = 0;
+          nextGlobalTick = 0;
           scheduler();
         }
       });
@@ -3948,7 +4345,7 @@
       var exporting = false;
       var exportUrl = null;
 
-      function wavFileName(title) {
+      function fileNameFor(title, extension) {
         var name = String(title || "")
           .replace(/[\\/:*?"<>|\u0000-\u001f\u007f]/g, "")
           .replace(/\s+/g, " ")
@@ -3956,7 +4353,10 @@
           .replace(/[.\s]+$/, "")
           .trim();
         if (!name) name = "新しい曲";
-        return name + ".wav";
+        return name + extension;
+      }
+      function wavFileName(title) {
+        return fileNameFor(title, ".wav");
       }
       function setExportStatus(text) {
         exportStatus.textContent = text;
@@ -4005,8 +4405,7 @@
       function renderSongToWav(song) {
         var OfflineClass = window.OfflineAudioContext || window.webkitOfflineAudioContext;
         if (!OfflineClass) throw new Error("offline audio is not available");
-        var stepDuration = 60 / song.bpm / 4;
-        var songDuration = song.song.length * STEPS * stepDuration;
+        var songDuration = tickSeconds(song.song.length * TICKS_PER_BAR, song.bpm);
         var sampleRate = 44100;
         // 全小節＋余韻1秒
         var offline = new OfflineClass(
@@ -4039,26 +4438,42 @@
             buses[track.id] = bus;
           });
           // 再生と同じく時間の順に並べる（ハイハットの音止めや同時発音数の制限のため）
+          var events = [];
           song.song.forEach(function (patternId, bar) {
             var pattern = song.patterns[patternId];
             if (!pattern) return;
-            for (var step = 0; step < STEPS; step++) {
-              var time = (bar * STEPS + step) * stepDuration;
-              song.tracks.forEach(function (track) {
-                if (track.mute || track.vol <= 0) return;
-                var drumPlayed = false;
-                notesOf(pattern, track.id).forEach(function (note) {
-                  if (note.step !== step) return;
-                  if (isDrumType(track.type)) {
-                    if (drumPlayed) return;
-                    drumPlayed = true;
-                    DRUM_PLAYERS[track.type](time, buses[track.id], 1);
-                  } else {
-                    var player = MELODY_PLAYERS[track.type] || playSynth;
-                    player(playableMidi(note, track), time, stepDuration, buses[track.id], 1);
-                  }
+            song.tracks.forEach(function (track, trackIndex) {
+              if (track.mute || track.vol <= 0) return;
+              notesOf(pattern, track.id).forEach(function (note) {
+                events.push({
+                  tick: bar * TICKS_PER_BAR + note.tick,
+                  trackIndex: trackIndex,
+                  track: track,
+                  note: note
                 });
               });
+            });
+          });
+          events.sort(function (a, b) {
+            return a.tick - b.tick || a.trackIndex - b.trackIndex;
+          });
+          var lastDrumTick = {};
+          events.forEach(function (event) {
+            var time = tickSeconds(event.tick, song.bpm);
+            if (isDrumType(event.track.type)) {
+              // 高さの違う音が重なっていても、ドラムは1回だけ鳴らす
+              if (lastDrumTick[event.track.id] === event.tick) return;
+              lastDrumTick[event.track.id] = event.tick;
+              DRUM_PLAYERS[event.track.type](time, buses[event.track.id], 1);
+            } else {
+              var player = MELODY_PLAYERS[event.track.type] || playSynth;
+              var noteDuration = tickSeconds(
+                event.note.lenTicks || TICKS_PER_STEP, song.bpm
+              );
+              player(
+                playableMidi(event.note, event.track), time, noteDuration,
+                buses[event.track.id], 1
+              );
             }
           });
         } finally {
@@ -4075,7 +4490,7 @@
         // 書き出しの途中で直しても混ざらないように、今の曲を写しておく
         var song = JSON.parse(JSON.stringify(state));
         song.title = readTitle(songTitleInput.value);
-        var songDuration = song.song.length * STEPS * (60 / song.bpm / 4);
+        var songDuration = tickSeconds(song.song.length * TICKS_PER_BAR, song.bpm);
         if (songDuration > 300) {
           setExportStatus("曲が長すぎて保存できないよ。小節を減らして試してね。");
           return;
@@ -4117,6 +4532,195 @@
             exportBtn.textContent = "WAVで保存";
           });
         }, 30);
+      });
+
+      /* ---------- プロジェクトの保存・読み込み ---------- */
+      var projectSaving = false;
+      var projectUrl = null;
+      var pendingProject = null;
+      var pendingProjectPartial = false;
+
+      function setProjectStatus(text) {
+        projectStatus.textContent = text;
+        projectStatus.classList.toggle("show", !!text);
+      }
+      function encodeText(text) {
+        if (window.TextEncoder) return new TextEncoder().encode(text);
+        var utf8 = unescape(encodeURIComponent(text));
+        var bytes = new Uint8Array(utf8.length);
+        for (var i = 0; i < utf8.length; i++) bytes[i] = utf8.charCodeAt(i);
+        return bytes;
+      }
+      function decodeText(bytes) {
+        if (window.TextDecoder) return new TextDecoder().decode(bytes);
+        var binary = "";
+        for (var i = 0; i < bytes.length; i += 8192) {
+          binary += String.fromCharCode.apply(
+            null, bytes.subarray(i, Math.min(bytes.length, i + 8192))
+          );
+        }
+        return decodeURIComponent(escape(binary));
+      }
+      // 圧縮できる端末ではgzipで小さくする。できない端末ではそのまま保存する
+      function compressBytes(bytes) {
+        if (!window.CompressionStream) {
+          return Promise.resolve({ bytes: bytes, compressed: false });
+        }
+        try {
+          var stream = new CompressionStream("gzip");
+          var writer = stream.writable.getWriter();
+          writer.write(bytes).catch(function () {});
+          writer.close().catch(function () {});
+          return new Response(stream.readable).arrayBuffer().then(function (buffer) {
+            return { bytes: new Uint8Array(buffer), compressed: true };
+          }).catch(function () {
+            return { bytes: bytes, compressed: false };
+          });
+        } catch (error) {
+          return Promise.resolve({ bytes: bytes, compressed: false });
+        }
+      }
+      function decompressBytes(bytes) {
+        if (!window.DecompressionStream) {
+          return Promise.reject(new Error("decompression is not available"));
+        }
+        var stream = new DecompressionStream("gzip");
+        var writer = stream.writable.getWriter();
+        writer.write(bytes).catch(function () {});
+        writer.close().catch(function () {});
+        return new Response(stream.readable).arrayBuffer().then(function (buffer) {
+          return new Uint8Array(buffer);
+        });
+      }
+      projectSaveBtn.addEventListener("click", function () {
+        if (projectSaving) return;
+        var song = JSON.parse(JSON.stringify(state));
+        song.title = readTitle(songTitleInput.value);
+        var payload = JSON.stringify({
+          format: "web-daw-project",
+          version: 1,
+          savedAt: new Date().toISOString(),
+          song: song
+        });
+        projectSaving = true;
+        projectSaveBtn.disabled = true;
+        projectSaveBtn.textContent = "作っているよ…";
+        if (projectUrl) {
+          URL.revokeObjectURL(projectUrl);
+          projectUrl = null;
+        }
+        setProjectStatus("プロジェクトを作っているよ。少し待ってね。");
+        compressBytes(encodeText(payload)).then(function (result) {
+          var fileName = fileNameFor(song.title, ".wdaw");
+          var blob = new Blob([result.bytes], { type: "application/octet-stream" });
+          projectUrl = URL.createObjectURL(blob);
+          projectStatus.textContent = "";
+          projectStatus.classList.add("show");
+          projectStatus.appendChild(document.createTextNode(
+            "できたよ" + (result.compressed ? "（圧縮して保存するよ）。" : "。")
+          ));
+          var link = document.createElement("a");
+          link.href = projectUrl;
+          link.download = fileName;
+          link.textContent = "「" + fileName + "」を保存する";
+          projectStatus.appendChild(link);
+          link.click();
+        }).catch(function () {
+          setProjectStatus("うまく作れなかったよ。もう一度試してね。");
+        }).then(function () {
+          projectSaving = false;
+          projectSaveBtn.disabled = false;
+          projectSaveBtn.textContent = "プロジェクトを保存";
+        });
+      });
+      function readFileBytes(file) {
+        return new Promise(function (resolve, reject) {
+          var reader = new FileReader();
+          reader.onload = function () {
+            resolve(new Uint8Array(reader.result));
+          };
+          reader.onerror = function () { reject(reader.error); };
+          reader.readAsArrayBuffer(file);
+        });
+      }
+      function parseProjectBytes(bytes) {
+        var isGzip = bytes.length >= 2 && bytes[0] === 0x1f && bytes[1] === 0x8b;
+        var plain = isGzip ? decompressBytes(bytes) : Promise.resolve(bytes);
+        return plain.then(function (plainBytes) {
+          var data = JSON.parse(decodeText(plainBytes));
+          var songData = isRecord(data) && data.format === "web-daw-project"
+            ? data.song : data;
+          var loaded = stateFromSavedData(songData);
+          if (!loaded) throw new Error("not a project file");
+          return { state: loaded, partial: savedDataPartial };
+        });
+      }
+      function hideProjectConfirm() {
+        pendingProject = null;
+        pendingProjectPartial = false;
+        projectConfirm.hidden = true;
+      }
+      projectOpenBtn.addEventListener("click", function () {
+        projectFileInput.value = "";
+        projectFileInput.click();
+      });
+      projectFileInput.addEventListener("change", function () {
+        var file = projectFileInput.files && projectFileInput.files[0];
+        if (!file) return;
+        hideProjectConfirm();
+        setProjectStatus("ファイルを読んでいるよ。少し待ってね。");
+        readFileBytes(file).then(parseProjectBytes).then(function (result) {
+          // ここまでは今の曲に触らない。確かめてから置き換える
+          pendingProject = result.state;
+          pendingProjectPartial = result.partial;
+          projectConfirmText.textContent =
+            "「" + pendingProject.title + "」（全" + pendingProject.song.length +
+            "小節）を開くよ。今の曲は置き換わるけど、開いたあとでも" +
+            "「元に戻す」で今の曲に戻せるよ。" +
+            (pendingProjectPartial
+              ? "なお、一部の小節は読めなかったよ。" : "");
+          projectConfirm.hidden = false;
+          setProjectStatus("");
+          projectConfirmBtn.focus({ preventScroll: true });
+        }).catch(function () {
+          hideProjectConfirm();
+          setProjectStatus(
+            "このファイルは開けなかったよ。今の曲はそのまま残っているよ。" +
+            "プロジェクトのファイル（.wdaw）を選んでね。"
+          );
+        });
+      });
+      projectCancelBtn.addEventListener("click", function () {
+        hideProjectConfirm();
+        setProjectStatus("開くのをやめたよ。今の曲はそのまま残っているよ。");
+        projectOpenBtn.focus({ preventScroll: true });
+      });
+      projectConfirmBtn.addEventListener("click", function () {
+        if (!pendingProject) return;
+        var next = pendingProject;
+        hideProjectConfirm();
+        pushUndo("プロジェクトを開く前", true);
+        if (isPlaying) stopPlaying();
+        closeTimbrePicker(false);
+        if (editorOpen) closeEditor();
+        state = next;
+        Object.keys(previewBuses).forEach(function (id) {
+          previewBuses[id].disconnect();
+        });
+        previewBuses = {};
+        playBuses = {};
+        buildTrackList();
+        renderTimeline();
+        refreshSongControls();
+        renderAllPreviews();
+        refreshTrackControls();
+        refreshEditorBarNav();
+        refreshAddTrackButton();
+        refreshPlaybackDisplay();
+        scrollBarIntoView(state.selectedBar, true);
+        save();
+        setProjectStatus("「" + state.title + "」を開いたよ。");
+        closeSettings();
       });
 
       // 消す・戻すは、間違えて押しても大丈夫なように2回押し

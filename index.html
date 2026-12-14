@@ -344,22 +344,32 @@
       }
       .track-open {
         min-width: 0;
+        width: 100%;
         min-height: 44px;
-        padding: 4px 2px;
-        border: none;
-        background: none;
+        padding: 6px 9px;
+        border: 1.5px solid var(--line);
+        border-radius: 12px;
+        background: var(--panel-2);
         text-align: left;
         display: flex;
         align-items: center;
-        gap: 9px;
+        gap: 8px;
         font-size: 16px;
         font-weight: 900;
         white-space: nowrap;
       }
+      .track-open:active { transform: scale(0.98); }
       .track-open .track-name {
+        flex: 1 1 auto;
         min-width: 0;
         overflow: hidden;
         text-overflow: ellipsis;
+      }
+      .track-open .track-chev {
+        flex: 0 0 auto;
+        color: var(--sub);
+        font-size: 14px;
+        font-weight: 900;
       }
       .track-open .dot {
         flex: 0 0 auto;
@@ -917,6 +927,25 @@
       .timbre-chip[aria-pressed="true"] .dot { background: #11131a; }
       .timbre-chip:active { transform: scale(0.97); }
 
+      /* ---- 一覧から音色を選ぶ画面 ---- */
+      .timbre-sheet { z-index: 59; }
+      .timbre-sheet .settings-body { gap: 0; }
+      .timbre-sheet-head {
+        flex: 1 1 auto;
+        min-width: 0;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+      .timbre-sheet-head .dot {
+        flex: 0 0 auto;
+        width: 14px;
+        height: 14px;
+        border-radius: 4px;
+        background: var(--picker-color, var(--melody));
+      }
+      .timbre-sheet .timbre-hint { margin-bottom: 14px; }
+
       /* ---- 設定画面 ---- */
       .settings-backdrop {
         position: fixed;
@@ -1197,7 +1226,7 @@
           transition: none;
         }
         .timbre-panel { animation: none; }
-        .drum-pad:active, .piano-cell:active, .timbre-chip:active, .add-track-btn:active { transform: none; }
+        .drum-pad:active, .piano-cell:active, .timbre-chip:active, .add-track-btn:active, .track-open:active { transform: none; }
         .track-row.new { animation: none; }
       }
     </style>
@@ -1220,7 +1249,7 @@
     </header>
 
     <main>
-      <p class="hint">小節を押すと、その小節を直せるよ。▶を押すと、その小節から鳴るよ。トラックを押すと、画面いっぱいに直す画面が出て、音色もそこで変えられるよ。</p>
+      <p class="hint">小節を押すと、その小節を直せるよ。▶を押すと、その小節から鳴るよ。トラックの名前を押すと音色が変えられて、右のマスを押すと画面いっぱいに直す画面が出るよ。</p>
 
       <div class="timeline-head">
         <h2>小節の並び</h2>
@@ -1340,6 +1369,22 @@
           <p id="clearBarHint" class="setting-hint"></p>
           <p class="setting-hint">間違えても「元に戻す」で戻せるよ。</p>
         </section>
+      </div>
+    </section>
+
+    <div id="timbreBackdrop" class="settings-backdrop" aria-hidden="true"></div>
+    <section id="timbreSheet" class="settings-sheet timbre-sheet" role="dialog" aria-modal="false" aria-hidden="true" aria-labelledby="timbreSheetTitle">
+      <div class="editor-handle" aria-hidden="true"></div>
+      <div class="settings-head">
+        <div class="timbre-sheet-head">
+          <span class="dot" aria-hidden="true"></span>
+          <h2 id="timbreSheetTitle">音色を選ぶ</h2>
+        </div>
+        <button id="timbreSheetClose" class="editor-close" type="button">閉じる</button>
+      </div>
+      <div class="settings-body">
+        <p id="timbrePickerHint" class="timbre-hint"></p>
+        <div id="timbrePickerGroups"></div>
       </div>
     </section>
 
@@ -2337,6 +2382,14 @@
       var timbrePanel = document.getElementById("timbrePanel");
       var timbreCurrent = document.getElementById("timbreCurrent");
       var timbreGroups = document.getElementById("timbreGroups");
+      var timbreBackdrop = document.getElementById("timbreBackdrop");
+      var timbreSheet = document.getElementById("timbreSheet");
+      var timbreSheetCloseBtn = document.getElementById("timbreSheetClose");
+      var timbrePickerHint = document.getElementById("timbrePickerHint");
+      var timbrePickerGroups = document.getElementById("timbrePickerGroups");
+      var timbrePickerOpen = false;
+      var timbrePickerTrackId = null;
+      var lastTimbreOpener = null;
       var settingsOpen = false;
       var prevBarBtn = document.getElementById("prevBarBtn");
       var nextBarBtn = document.getElementById("nextBarBtn");
@@ -2385,6 +2438,7 @@
         refreshUndoButtons();
         if (disarmClear) disarmClear();
         if (disarmDelete) disarmDelete();
+        closeTimbrePicker(false);
         resetEditorDelete();
         // 消えたトラックの出口は片付ける
         var busIds = {};
@@ -2449,7 +2503,10 @@
           var nameBtn = document.createElement("button");
           nameBtn.type = "button";
           nameBtn.className = "track-open";
-          nameBtn.setAttribute("aria-label", track.name + "を開く");
+          nameBtn.setAttribute("aria-haspopup", "dialog");
+          nameBtn.setAttribute("aria-expanded", "false");
+          nameBtn.setAttribute("aria-label", track.name + "の音色を変える");
+          nameBtn.title = "押すと音色が変えられるよ";
           var dot = document.createElement("span");
           dot.className = "dot";
           dot.setAttribute("aria-hidden", "true");
@@ -2458,8 +2515,13 @@
           nameText.className = "track-name";
           nameText.textContent = track.name;
           nameBtn.appendChild(nameText);
+          var chev = document.createElement("span");
+          chev.className = "track-chev";
+          chev.setAttribute("aria-hidden", "true");
+          chev.textContent = "▾";
+          nameBtn.appendChild(chev);
           nameBtn.addEventListener("click", function () {
-            openEditor(track.id, nameBtn);
+            openTimbrePicker(track.id, nameBtn);
           });
           controls.appendChild(nameBtn);
 
@@ -2530,6 +2592,7 @@
           trackEls[track.id] = {
             row: row,
             nameBtn: nameBtn,
+            nameText: nameText,
             muteBtn: muteBtn,
             volumeInput: trackVolumeInput,
             block: blockRef
@@ -2575,6 +2638,14 @@
           "小節目の中身を消すよ。";
         state.tracks.forEach(function (track) {
           var refs = trackEls[track.id];
+          if (!refs) return;
+          refs.row.style.setProperty("--track-color", track.color);
+          refs.nameText.textContent = track.name;
+          refs.nameBtn.setAttribute("aria-label", track.name + "の音色を変える");
+          refs.nameBtn.setAttribute(
+            "aria-expanded",
+            timbrePickerOpen && timbrePickerTrackId === track.id ? "true" : "false"
+          );
           refs.row.classList.toggle("muted", track.mute);
           refs.muteBtn.textContent = track.mute ? "鳴らす" : "止める";
           refs.muteBtn.setAttribute("aria-pressed", track.mute ? "true" : "false");
@@ -2964,11 +3035,12 @@
         if (track.name.indexOf(base) !== 0) return false;
         return /^\d+$/.test(track.name.slice(base.length));
       }
-      function changeTrackType(trackId, newType) {
+      function changeTrackType(trackId, newType, source) {
         if (!TYPES[newType] || !trackExists(trackId)) return;
         var track = trackById(trackId);
         if (track.type === newType) {
           auditionTrack(track);
+          if (source === "picker") closeTimbrePicker(true);
           return;
         }
         pushUndo("音色の変更");
@@ -2986,16 +3058,21 @@
         renderAllPreviews();
         refreshTrackControls();
         renderTimeline();
-        lastEditorOpener = trackEls[track.id].nameBtn;
-        var scrollTop = editorBody.scrollTop;
-        renderEditor();
-        editorBody.scrollTop = scrollTop;
-        var chip = timbreGroups.querySelector(
-          '.timbre-chip[data-type="' + newType + '"]'
-        );
-        if (chip) chip.focus({ preventScroll: true });
+        if (editorOpen) {
+          lastEditorOpener = trackEls[track.id].nameBtn;
+          var scrollTop = editorBody.scrollTop;
+          renderEditor();
+          editorBody.scrollTop = scrollTop;
+          if (source === "editor") {
+            var chip = timbreGroups.querySelector(
+              '.timbre-chip[data-type="' + newType + '"]'
+            );
+            if (chip) chip.focus({ preventScroll: true });
+          }
+        }
         save();
         auditionTrack(track);
+        if (source === "picker") closeTimbrePicker(true);
       }
       /* ---------- 音色を選ぶ場所（直す画面の中） ---------- */
       var TIMBRE_GROUPS = [
@@ -3005,35 +3082,98 @@
         { label: "音階のある音",
           types: ["synth", "bass", "epiano", "bell", "pad", "lead", "pluck"] }
       ];
-      TIMBRE_GROUPS.forEach(function (group) {
-        var wrap = document.createElement("div");
-        wrap.className = "timbre-group";
-        var head = document.createElement("p");
-        head.className = "timbre-group-head";
-        head.textContent = group.label;
-        wrap.appendChild(head);
-        var chips = document.createElement("div");
-        chips.className = "timbre-chips";
-        group.types.forEach(function (type) {
-          var chip = document.createElement("button");
-          chip.type = "button";
-          chip.className = "timbre-chip";
-          chip.dataset.type = type;
-          chip.style.setProperty("--chip-color", TYPES[type].color);
-          chip.setAttribute("aria-pressed", "false");
-          chip.setAttribute("aria-label", "音色を" + TYPES[type].name + "にする");
-          var dot = document.createElement("span");
-          dot.className = "dot";
-          dot.setAttribute("aria-hidden", "true");
-          chip.appendChild(dot);
-          chip.appendChild(document.createTextNode(TYPES[type].name));
-          chip.addEventListener("click", function () {
-            changeTrackType(editorTrackId, type);
+      function buildTimbreChips(container, onPick) {
+        TIMBRE_GROUPS.forEach(function (group) {
+          var wrap = document.createElement("div");
+          wrap.className = "timbre-group";
+          var head = document.createElement("p");
+          head.className = "timbre-group-head";
+          head.textContent = group.label;
+          wrap.appendChild(head);
+          var chips = document.createElement("div");
+          chips.className = "timbre-chips";
+          group.types.forEach(function (type) {
+            var chip = document.createElement("button");
+            chip.type = "button";
+            chip.className = "timbre-chip";
+            chip.dataset.type = type;
+            chip.style.setProperty("--chip-color", TYPES[type].color);
+            chip.setAttribute("aria-pressed", "false");
+            chip.setAttribute("aria-label", "音色を" + TYPES[type].name + "にする");
+            var dot = document.createElement("span");
+            dot.className = "dot";
+            dot.setAttribute("aria-hidden", "true");
+            chip.appendChild(dot);
+            chip.appendChild(document.createTextNode(TYPES[type].name));
+            chip.addEventListener("click", function () {
+              onPick(type);
+            });
+            chips.appendChild(chip);
           });
-          chips.appendChild(chip);
+          wrap.appendChild(chips);
+          container.appendChild(wrap);
         });
-        wrap.appendChild(chips);
-        timbreGroups.appendChild(wrap);
+      }
+      buildTimbreChips(timbreGroups, function (type) {
+        changeTrackType(editorTrackId, type, "editor");
+      });
+      buildTimbreChips(timbrePickerGroups, function (type) {
+        if (timbrePickerTrackId) changeTrackType(timbrePickerTrackId, type, "picker");
+      });
+
+      /* ---------- 一覧の名前から音色を選ぶ画面 ---------- */
+      function refreshTimbrePicker() {
+        if (!timbrePickerTrackId || !trackExists(timbrePickerTrackId)) return;
+        var track = trackById(timbrePickerTrackId);
+        timbreSheet.style.setProperty("--picker-color", track.color);
+        timbrePickerHint.textContent =
+          track.name + "の音色だよ。今は「" + TYPES[track.type].name +
+          "」だよ。押すとその音になって、試しに鳴るよ。置いてある音はそのまま残るよ。";
+        timbrePickerGroups.querySelectorAll(".timbre-chip").forEach(function (chip) {
+          chip.setAttribute(
+            "aria-pressed",
+            chip.dataset.type === track.type ? "true" : "false"
+          );
+        });
+      }
+      function openTimbrePicker(trackId, opener) {
+        if (!trackExists(trackId)) return;
+        timbrePickerTrackId = trackId;
+        timbrePickerOpen = true;
+        lastTimbreOpener = opener || trackEls[trackId].nameBtn;
+        refreshTimbrePicker();
+        refreshTrackControls();
+        timbreBackdrop.classList.add("open");
+        timbreSheet.classList.add("open");
+        timbreSheet.setAttribute("aria-hidden", "false");
+        timbreSheetCloseBtn.focus({ preventScroll: true });
+      }
+      function closeTimbrePicker(returnFocus) {
+        if (!timbrePickerOpen) return;
+        timbrePickerOpen = false;
+        timbreBackdrop.classList.remove("open");
+        timbreSheet.classList.remove("open");
+        timbreSheet.setAttribute("aria-hidden", "true");
+        var opener = lastTimbreOpener;
+        if ((!opener || !document.contains(opener)) &&
+            timbrePickerTrackId && trackEls[timbrePickerTrackId]) {
+          opener = trackEls[timbrePickerTrackId].nameBtn;
+        }
+        timbrePickerTrackId = null;
+        lastTimbreOpener = null;
+        refreshTrackControls();
+        if (returnFocus && opener && document.contains(opener)) {
+          opener.focus({ preventScroll: true });
+        }
+      }
+      timbreSheetCloseBtn.addEventListener("click", function () {
+        closeTimbrePicker(true);
+      });
+      timbreBackdrop.addEventListener("click", function () {
+        closeTimbrePicker(true);
+      });
+      document.addEventListener("keydown", function (event) {
+        if (event.key === "Escape" && timbrePickerOpen) closeTimbrePicker(true);
       });
       function refreshTimbrePanel(track) {
         timbreCurrent.textContent = TYPES[track.type].name;
@@ -3342,7 +3482,7 @@
       });
       editorCloseBtn.addEventListener("click", closeEditor);
       document.addEventListener("keydown", function (event) {
-        if (event.key === "Escape" && editorOpen && !settingsOpen) closeEditor();
+        if (event.key === "Escape" && editorOpen && !settingsOpen && !timbrePickerOpen) closeEditor();
       });
 
       /* ---------- 再生(先読み予約) ---------- */
@@ -3619,6 +3759,7 @@
 
       /* ---------- 設定画面 ---------- */
       function openSettings() {
+        closeTimbrePicker(false);
         settingsOpen = true;
         settingsBackdrop.classList.add("open");
         settingsSheet.classList.add("open");

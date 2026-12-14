@@ -3736,24 +3736,28 @@
             bus.connect(master);
             buses[track.id] = bus;
           });
+          // 再生と同じく時間の順に並べる（ハイハットの音止めや同時発音数の制限のため）
           song.song.forEach(function (patternId, bar) {
             var pattern = song.patterns[patternId];
             if (!pattern) return;
-            song.tracks.forEach(function (track) {
-              if (track.mute || track.vol <= 0) return;
-              var drumPlayedSteps = {};
-              notesOf(pattern, track.id).forEach(function (note) {
-                var time = (bar * STEPS + note.step) * stepDuration;
-                if (isDrumType(track.type)) {
-                  if (drumPlayedSteps[note.step]) return;
-                  drumPlayedSteps[note.step] = true;
-                  DRUM_PLAYERS[track.type](time, buses[track.id], 1);
-                } else {
-                  var player = MELODY_PLAYERS[track.type] || playSynth;
-                  player(playableMidi(note, track), time, stepDuration, buses[track.id], 1);
-                }
+            for (var step = 0; step < STEPS; step++) {
+              var time = (bar * STEPS + step) * stepDuration;
+              song.tracks.forEach(function (track) {
+                if (track.mute || track.vol <= 0) return;
+                var drumPlayed = false;
+                notesOf(pattern, track.id).forEach(function (note) {
+                  if (note.step !== step) return;
+                  if (isDrumType(track.type)) {
+                    if (drumPlayed) return;
+                    drumPlayed = true;
+                    DRUM_PLAYERS[track.type](time, buses[track.id], 1);
+                  } else {
+                    var player = MELODY_PLAYERS[track.type] || playSynth;
+                    player(playableMidi(note, track), time, stepDuration, buses[track.id], 1);
+                  }
+                });
               });
-            });
+            }
           });
         } finally {
           ctx = savedCtx;

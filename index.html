@@ -717,23 +717,30 @@
         margin-inline: auto;
         display: flex;
         align-items: center;
-        gap: 12px;
-        padding: 6px 18px 4px;
+        gap: 8px;
+        padding: calc(env(safe-area-inset-top, 0px) + 8px) 12px 0;
       }
       .editor-heading {
         flex: 1 1 auto;
         min-width: 0;
+        display: flex;
+        align-items: baseline;
+        gap: 7px;
       }
       .editor-kind {
+        flex: 0 0 auto;
         margin: 0;
         color: var(--editor-color);
-        font-size: 12px;
+        font-size: 11px;
         font-weight: 900;
+        white-space: nowrap;
       }
+      .editor-kind[hidden] { display: none; }
       .editor-title {
+        min-width: 0;
         margin: 0;
-        font-size: 30px;
-        line-height: 1.15;
+        font-size: 20px;
+        line-height: 1.2;
         white-space: nowrap;
         overflow: hidden;
         text-overflow: ellipsis;
@@ -750,9 +757,9 @@
         background: var(--panel-2);
       }
       .bar-nav-btn {
-        min-width: 44px;
-        min-height: 44px;
-        padding: 6px 10px;
+        min-width: 34px;
+        min-height: 38px;
+        padding: 4px 7px;
         border: none;
         border-radius: 999px;
         background: transparent;
@@ -764,15 +771,16 @@
         cursor: default;
       }
       .bar-nav-label {
-        min-width: 78px;
+        min-width: 62px;
+        font-size: 13px;
         text-align: center;
         font-weight: 900;
         white-space: nowrap;
       }
       .editor-close {
         flex: 0 0 auto;
-        min-height: 44px;
-        padding: 8px 14px;
+        min-height: 38px;
+        padding: 6px 12px;
         border: 1.5px solid var(--line);
         border-radius: 999px;
         background: var(--panel-2);
@@ -783,23 +791,27 @@
         flex: 0 0 auto;
         width: min(1120px, 100%);
         margin-inline: auto;
-        display: flex;
-        flex-wrap: wrap;
-        align-items: center;
-        gap: 12px;
-        padding: 2px 18px 10px;
+        padding: 5px 14px 7px;
+        border-bottom: 1px solid var(--line);
       }
       .editor-hint {
-        flex: 1 1 auto;
         margin: 0;
         color: var(--sub);
-        font-size: 13px;
+        font-size: 11px;
         font-weight: 700;
+        line-height: 1.35;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
       }
       .editor-delete {
         flex: 0 0 auto;
-        min-height: 44px;
-        padding: 8px 14px;
+        min-width: 38px;
+        min-height: 38px;
+        padding: 6px 9px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
         border: 1.5px solid var(--line);
         border-radius: 999px;
         background: var(--panel-2);
@@ -810,7 +822,17 @@
       }
       .editor-delete.armed {
         border-color: var(--danger);
-        color: var(--danger);
+        background: var(--danger);
+        color: #fff;
+      }
+      .editor-delete svg, .view-btn svg {
+        width: 17px;
+        height: 17px;
+        fill: none;
+        stroke: currentColor;
+        stroke-width: 2;
+        stroke-linecap: round;
+        stroke-linejoin: round;
       }
       .editor-delete.undo-btn { color: var(--text); }
       .editor-body {
@@ -820,28 +842,38 @@
         display: flex;
         flex-direction: column;
         overflow: auto;
-        padding: 2px 18px calc(var(--transport-height) + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)) + 18px);
+        padding: 8px 12px calc(var(--transport-height) + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)) + 18px);
         -webkit-overflow-scrolling: touch;
+        touch-action: none;
+        overscroll-behavior: contain;
       }
+      .editor-body button { touch-action: none; }
       .grid-bar {
         flex: 0 0 auto;
         width: min(1120px, 100%);
         margin-inline: auto;
         display: flex;
-        flex-wrap: wrap;
+        flex-wrap: nowrap;
         align-items: center;
-        gap: 8px;
-        padding: 0 18px 10px;
+        gap: 6px;
+        padding: 7px 12px 0;
       }
-      .grid-bar-label {
-        color: var(--sub);
-        font-size: 12px;
-        font-weight: 900;
-        white-space: nowrap;
+      .tool-group {
+        flex: 0 0 auto;
+        display: flex;
+        align-items: center;
+        gap: 4px;
+      }
+      .tool-sep {
+        flex: 0 0 auto;
+        width: 1px;
+        height: 24px;
+        background: var(--line);
       }
       .grid-btn {
-        min-height: 44px;
-        padding: 7px 13px;
+        min-width: 38px;
+        min-height: 38px;
+        padding: 6px 10px;
         border: 1.5px solid var(--line);
         border-radius: 999px;
         background: var(--panel-2);
@@ -851,15 +883,26 @@
       }
       .grid-btn:disabled { opacity: 0.4; cursor: default; }
       .grid-current {
-        min-width: 92px;
-        padding: 7px 10px;
+        min-width: 60px;
+        min-height: 38px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        padding: 6px 8px;
         border: 1.5px solid var(--editor-color);
         border-radius: 999px;
         text-align: center;
-        font-size: 15px;
+        font-size: 14px;
         font-weight: 900;
         font-variant-numeric: tabular-nums;
         white-space: nowrap;
+      }
+      .view-btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 1px;
+        font-size: 15px;
       }
       .triplet-btn[aria-pressed="true"] {
         border-color: var(--hihat);
@@ -870,19 +913,19 @@
         flex: 1 0 auto;
         display: grid;
         grid-auto-rows: 1fr;
-        gap: 10px;
-        min-height: 340px;
+        gap: var(--grid-gap, 10px);
+        min-height: 0;
       }
       .drum-beat-row {
         display: grid;
-        gap: 8px;
+        gap: var(--grid-gap, 8px);
       }
       .drum-beat-label {
         position: sticky;
         left: 0;
         z-index: 3;
-        min-height: 46px;
-        padding: 3px 8px;
+        min-height: var(--pad-h, 76px);
+        padding: 3px 6px;
         box-shadow: 6px 0 8px rgba(0, 0, 0, 0.35);
         border: 1px solid var(--line);
         border-radius: 8px;
@@ -891,16 +934,16 @@
         align-items: center;
         justify-content: center;
         color: var(--sub);
-        font-size: 13px;
+        font-size: var(--label-font, 13px);
         font-weight: 900;
         white-space: nowrap;
       }
       .drum-pad {
         position: relative;
-        min-height: 76px;
-        padding: 8px 4px;
-        font-size: 18px;
-        touch-action: pan-x pan-y;
+        min-height: var(--pad-h, 76px);
+        padding: 4px 2px;
+        font-size: var(--pad-font, 18px);
+        touch-action: none;
         border: 1.5px solid var(--line);
         border-radius: 16px;
         background: var(--cell);
@@ -926,14 +969,14 @@
       .drum-pad:active { transform: scale(0.95); }
       .piano-roll {
         display: grid;
-        gap: 4px;
+        gap: var(--grid-gap, 4px);
         padding: 2px;
       }
       .note-label {
         position: sticky;
         left: 0;
         z-index: 3;
-        min-height: 46px;
+        min-height: var(--cell-h, 46px);
         padding: 3px 8px;
         box-shadow: 6px 0 8px rgba(0, 0, 0, 0.35);
         border: 1px solid var(--line);
@@ -946,9 +989,11 @@
         gap: 0;
         line-height: 1.05;
         white-space: nowrap;
-        font-size: 15px;
+        font-size: var(--label-font, 15px);
         font-weight: 900;
       }
+      .editor-body.compact-view .note-label small,
+      .editor-body.compact-view .drum-pad small { display: none; }
       .note-label small {
         color: var(--sub);
         font-family: ui-monospace, Menlo, monospace;
@@ -960,8 +1005,8 @@
       }
       .piano-cell {
         position: relative;
-        min-height: 46px;
-        touch-action: pan-x pan-y;
+        min-height: var(--cell-h, 46px);
+        touch-action: none;
         padding: 0;
         border: none;
         border-radius: 7px;
@@ -996,22 +1041,17 @@
       }
 
       /* ---- 音色を選ぶ ---- */
-      .timbre-bar {
-        flex: 0 0 auto;
-        width: min(1120px, 100%);
-        margin-inline: auto;
-        padding: 0 18px 12px;
-      }
+      .timbre-bar { flex: 0 1 auto; min-width: 0; }
       .timbre-toggle {
-        width: 100%;
-        min-height: 54px;
-        padding: 8px 14px;
+        max-width: 168px;
+        min-height: 38px;
+        padding: 6px 11px;
         border: 1.5px solid var(--line);
-        border-radius: 14px;
+        border-radius: 999px;
         background: var(--panel-2);
         display: flex;
         align-items: center;
-        gap: 10px;
+        gap: 7px;
         text-align: left;
       }
       .timbre-toggle .dot {
@@ -1033,7 +1073,7 @@
         overflow: hidden;
         text-overflow: ellipsis;
         white-space: nowrap;
-        font-size: 16px;
+        font-size: 14px;
         font-weight: 900;
       }
       .timbre-change {
@@ -1049,12 +1089,19 @@
       }
       .timbre-toggle[aria-expanded="true"] .timbre-chev { transform: rotate(180deg); }
       .timbre-panel {
-        margin-top: 10px;
+        position: absolute;
+        top: calc(env(safe-area-inset-top, 0px) + 118px);
+        left: 12px;
+        right: 12px;
+        z-index: 70;
+        width: min(680px, calc(100% - 24px));
+        margin-inline: auto;
         padding: 12px;
         border: 1.5px solid var(--line);
         border-radius: 16px;
         background: var(--panel-3);
-        max-height: min(34dvh, 340px);
+        box-shadow: var(--shadow);
+        max-height: min(52dvh, 420px);
         overflow: auto;
         overscroll-behavior: contain;
         -webkit-overflow-scrolling: touch;
@@ -1384,21 +1431,24 @@
         .mini-preview { inset: 32px 8px 10px; }
         .mini-steps { gap: 3px; }
         .mini-step { height: 14px; border-radius: 3px; }
-        .editor-head { gap: 8px; padding-inline: 12px; }
+        .editor-head { gap: 6px; padding-inline: 10px; }
         .editor-sub { padding-inline: 12px; }
-        .editor-title { font-size: 22px; }
-        .bar-nav-btn { min-width: 40px; padding-inline: 8px; }
-        .bar-nav-label { min-width: 70px; font-size: 13px; }
-        .timbre-bar { padding-inline: 12px; }
-        .grid-bar { padding-inline: 12px; gap: 6px; }
-        .grid-current { min-width: 82px; }
+        .editor-title { font-size: 18px; }
+        .editor-kind { display: none; }
+        .bar-nav-btn { min-width: 30px; padding-inline: 5px; }
+        .bar-nav-label { min-width: 54px; font-size: 12px; }
+        .timbre-toggle { max-width: 118px; padding-inline: 9px; }
+        .timbre-label { display: none; }
+        .grid-bar { padding-inline: 10px; gap: 5px; }
+        .grid-btn { min-width: 34px; padding-inline: 7px; }
+        .grid-current { min-width: 54px; padding-inline: 5px; }
+        .editor-delete { min-width: 34px; padding-inline: 7px; }
         .settings-head { padding-inline: 14px; }
         .settings-body { padding-inline: 14px; }
         .settings-sheet { border-radius: 20px 20px 0 0; }
         .editor-close { padding-inline: 11px; }
-        .editor-body { padding-inline: 10px; }
-        .drum-beats { gap: 8px; }
-        .drum-pad { min-height: 68px; border-radius: 14px; }
+        .editor-body { padding-inline: 8px; }
+        .drum-pad { border-radius: 12px; }
         .transport-inner { gap: 8px; padding-inline: 10px; }
         .play-btn { width: 62px; height: 62px; }
         .loop-btn { padding-inline: 10px; }
@@ -1439,7 +1489,7 @@
 
     <main>
       <p id="loadError" class="load-error" role="alert" hidden>前の曲を読めませんでした</p>
-      <p class="hint">小節を押すと、その小節を直せるよ。▶を押すと、その小節から鳴るよ。トラックの名前を押すと音色が変えられて、右のマスを押すと画面いっぱいに直す画面が出るよ。直す画面で横に拡大すると、もっと細かい音が置けるよ。上の「16分」は今の細かさで、押すと3連符に切り替わるよ。</p>
+      <p class="hint">小節を押すと、その小節を直せるよ。▶を押すと、その小節から鳴るよ。トラックの名前を押すと音色が変えられて、右のマスを押すと画面いっぱいに直す画面が出るよ。直す画面では「16分」の横の＋で細かい音が置けて、虫めがねや2本指でマスの大きさが変わるよ。上の「16分」は今の細かさで、押すと3連符に切り替わるよ。</p>
 
       <div class="timeline-head">
         <h2>小節の並び</h2>
@@ -1469,12 +1519,23 @@
     </main>
 
     <section id="editor" class="editor" role="dialog" aria-modal="false" aria-hidden="true" aria-labelledby="editorTitle">
-      <div class="editor-handle" aria-hidden="true"></div>
       <div class="editor-head">
         <button id="editorClose" class="editor-close" type="button">閉じる</button>
         <div class="editor-heading">
           <p id="editorKind" class="editor-kind">ドラム</p>
           <h2 id="editorTitle" class="editor-title" tabindex="-1">キック</h2>
+        </div>
+        <div class="timbre-bar">
+          <button id="timbreToggle" class="timbre-toggle" type="button" aria-expanded="false" aria-controls="timbrePanel">
+            <span class="dot" aria-hidden="true"></span>
+            <span class="timbre-label">音色</span>
+            <span id="timbreCurrent" class="timbre-current">シンセ</span>
+            <span class="timbre-change"><span class="timbre-chev" aria-hidden="true">▾</span></span>
+          </button>
+          <div id="timbrePanel" class="timbre-panel" hidden>
+            <p class="timbre-hint">押すとその音になって、試しに鳴るよ。置いてある音はそのまま残るよ。</p>
+            <div id="timbreGroups"></div>
+          </div>
         </div>
         <div class="bar-nav" role="group" aria-label="直す小節">
           <button id="prevBarBtn" class="bar-nav-btn" type="button" aria-label="前の小節へ">‹</button>
@@ -1482,29 +1543,25 @@
           <button id="nextBarBtn" class="bar-nav-btn" type="button" aria-label="次の小節へ">›</button>
         </div>
       </div>
+      <div class="grid-bar" role="group" aria-label="編集の操作">
+        <button id="editorUndoBtn" class="editor-delete undo-btn" type="button" disabled aria-label="元に戻す" title="元に戻す"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg></button>
+        <span class="tool-sep" aria-hidden="true"></span>
+        <div class="tool-group" role="group" aria-label="音の細かさ">
+          <button id="zoomOutBtn" class="grid-btn" type="button" aria-label="音を粗くする（細かさを下げる）">−</button>
+          <span id="gridCurrent" class="grid-current" aria-live="polite">16分</span>
+          <button id="zoomInBtn" class="grid-btn" type="button" aria-label="音を細かくする（細かさを上げる）">＋</button>
+        </div>
+        <button id="tripletBtn" class="grid-btn triplet-btn" type="button" aria-pressed="false">3連符</button>
+        <span class="tool-sep" aria-hidden="true"></span>
+        <div class="tool-group" role="group" aria-label="マスの大きさ">
+          <button id="viewZoomOutBtn" class="grid-btn view-btn" type="button" aria-label="マスを小さくして全体を見渡す" title="マスを小さくする"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3M8 11h6"/></svg></button>
+          <button id="viewZoomInBtn" class="grid-btn view-btn" type="button" aria-label="マスを大きくして押しやすくする" title="マスを大きくする"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3M11 8v6M8 11h6"/></svg></button>
+        </div>
+        <span class="tool-sep" aria-hidden="true"></span>
+        <button id="editorDeleteBtn" class="editor-delete" type="button" aria-label="このトラックを消す" title="このトラックを消す"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/></svg></button>
+      </div>
       <div class="editor-sub">
         <p id="editorHint" class="editor-hint">マスを押すと音が置けるよ。もう一度押すと消えるよ。</p>
-        <button id="editorUndoBtn" class="editor-delete undo-btn" type="button" disabled>元に戻す</button>
-        <button id="editorDeleteBtn" class="editor-delete" type="button">このトラックを消す</button>
-      </div>
-      <div class="grid-bar" role="group" aria-label="音の細かさ">
-        <span class="grid-bar-label">音の細かさ</span>
-        <button id="zoomOutBtn" class="grid-btn" type="button" aria-label="横に縮小して、粗い音にする">− 縮小</button>
-        <span id="gridCurrent" class="grid-current" aria-live="polite">16分</span>
-        <button id="zoomInBtn" class="grid-btn" type="button" aria-label="横に拡大して、細かい音にする">＋ 拡大</button>
-        <button id="tripletBtn" class="grid-btn triplet-btn" type="button" aria-pressed="false">3連符 オフ</button>
-      </div>
-      <div class="timbre-bar">
-        <button id="timbreToggle" class="timbre-toggle" type="button" aria-expanded="false" aria-controls="timbrePanel">
-          <span class="dot" aria-hidden="true"></span>
-          <span class="timbre-label">音色</span>
-          <span id="timbreCurrent" class="timbre-current">シンセ</span>
-          <span class="timbre-change">変える <span class="timbre-chev" aria-hidden="true">▾</span></span>
-        </button>
-        <div id="timbrePanel" class="timbre-panel" hidden>
-          <p class="timbre-hint">押すとその音になって、試しに鳴るよ。置いてある音はそのまま残るよ。</p>
-          <div id="timbreGroups"></div>
-        </div>
       </div>
       <div id="editorBody" class="editor-body"></div>
     </section>
@@ -2726,6 +2783,8 @@
       var zoomInBtn = document.getElementById("zoomInBtn");
       var zoomOutBtn = document.getElementById("zoomOutBtn");
       var tripletBtn = document.getElementById("tripletBtn");
+      var viewZoomInBtn = document.getElementById("viewZoomInBtn");
+      var viewZoomOutBtn = document.getElementById("viewZoomOutBtn");
       var projectSaveBtn = document.getElementById("projectSaveBtn");
       var projectOpenBtn = document.getElementById("projectOpenBtn");
       var projectFileInput = document.getElementById("projectFileInput");
@@ -3616,9 +3675,11 @@
       });
       var editorDeleteArmed = false;
       var editorDeleteTimer = null;
+      var TRASH_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/></svg>';
       function resetEditorDelete() {
         editorDeleteArmed = false;
-        editorDeleteBtn.textContent = "このトラックを消す";
+        editorDeleteBtn.innerHTML = TRASH_SVG;
+        editorDeleteBtn.setAttribute("aria-label", "このトラックを消す");
         editorDeleteBtn.classList.remove("armed");
         if (editorDeleteTimer) clearTimeout(editorDeleteTimer);
         editorDeleteTimer = null;
@@ -3627,6 +3688,7 @@
         if (!editorDeleteArmed) {
           editorDeleteArmed = true;
           editorDeleteBtn.textContent = "本当に消す？";
+          editorDeleteBtn.setAttribute("aria-label", "本当にこのトラックを消す");
           editorDeleteBtn.classList.add("armed");
           editorDeleteTimer = setTimeout(resetEditorDelete, 3000);
           return;
@@ -3682,9 +3744,13 @@
           "今は" + label + "で入力するよ。押すと3連符を" +
             (state.grid.triplet ? "オフ" : "オン") + "にする"
         );
-        gridCurrent.textContent = label;
-        tripletBtn.textContent = state.grid.triplet ? "3連符 オン" : "3連符 オフ";
+        gridCurrent.textContent = currentDivision() + "分";
+        gridCurrent.title = "今は" + label + "で置けるよ";
+        tripletBtn.textContent = "3連符";
         tripletBtn.setAttribute("aria-pressed", state.grid.triplet ? "true" : "false");
+        tripletBtn.setAttribute("aria-label",
+          "3連符は" + (state.grid.triplet ? "オン" : "オフ") + "。押すと切り替わるよ");
+        tripletBtn.title = "3連符 " + (state.grid.triplet ? "オン" : "オフ");
         zoomInBtn.disabled = state.grid.zoom >= ZOOM_MAX;
         zoomOutBtn.disabled = state.grid.zoom <= ZOOM_MIN;
       }
@@ -3728,15 +3794,203 @@
       gridPill.addEventListener("click", function () {
         setTriplet(!state.grid.triplet);
       });
-      var lastWheelZoomAt = 0;
+      /* ---------- マスの大きさ（見た目だけ。細かさとは別） ---------- */
+      var VIEW_SCALE_MIN = 0.4;
+      var VIEW_SCALE_MAX = 2.4;
+      var viewScale = 1;
+      var editorGridEl = null;
+      var editorGridKind = null; // "drum" か "piano"
+      var editorGridCols = 16;
+      function clampViewScale(value) {
+        return Math.min(VIEW_SCALE_MAX, Math.max(VIEW_SCALE_MIN, value));
+      }
+      function refreshViewButtons() {
+        viewZoomOutBtn.disabled = viewScale <= VIEW_SCALE_MIN + 0.001;
+        viewZoomInBtn.disabled = viewScale >= VIEW_SCALE_MAX - 0.001;
+        var percent = Math.round(viewScale * 100) + "%";
+        viewZoomOutBtn.title = "マスを小さくする（今 " + percent + "）";
+        viewZoomInBtn.title = "マスを大きくする（今 " + percent + "）";
+      }
+      // 今の倍率でマスの大きさを決め直す。置いてある音には触らない
+      function applyViewScale() {
+        var scale = viewScale;
+        editorBody.style.setProperty("--cell-h", Math.round(46 * scale) + "px");
+        editorBody.style.setProperty("--pad-h", Math.round(76 * scale) + "px");
+        editorBody.style.setProperty("--grid-gap",
+          Math.max(2, Math.round(4 * scale)) + "px");
+        editorBody.style.setProperty("--label-font",
+          Math.round(Math.min(15, Math.max(11, 15 * scale))) + "px");
+        editorBody.style.setProperty("--pad-font",
+          Math.round(Math.min(20, Math.max(11, 18 * scale))) + "px");
+        editorBody.classList.toggle("compact-view", scale < 0.62);
+        if (editorGridEl) {
+          var gap = Math.max(2, Math.round(4 * scale));
+          if (editorGridKind === "piano") {
+            var cellW = Math.round(46 * scale);
+            var labelW = Math.round(72 * Math.min(1, Math.max(0.6, scale)));
+            editorGridEl.style.gridTemplateColumns =
+              labelW + "px repeat(" + editorGridCols +
+              ", minmax(" + cellW + "px, 1fr))";
+            editorGridEl.style.minWidth =
+              (labelW + editorGridCols * (cellW + gap)) + "px";
+          } else if (editorGridKind === "drum") {
+            var padW = Math.round(44 * scale);
+            var beatLabelW = Math.round(56 * Math.min(1, Math.max(0.72, scale)));
+            editorGridEl.querySelectorAll(".drum-beat-row").forEach(function (rowEl) {
+              rowEl.style.gridTemplateColumns =
+                beatLabelW + "px repeat(" + editorGridCols +
+                ", minmax(" + padW + "px, 1fr))";
+            });
+            editorGridEl.style.minWidth =
+              (beatLabelW + editorGridCols * (padW + gap)) + "px";
+          }
+        }
+        refreshViewButtons();
+      }
+      // 中心に見えている場所が、拡大・縮小しても中心に残るようにする
+      function setViewScale(next, focalX, focalY) {
+        var clamped = clampViewScale(next);
+        if (Math.abs(clamped - viewScale) < 0.001) { refreshViewButtons(); return; }
+        var rect = editorBody.getBoundingClientRect();
+        var fx = focalX == null ? rect.left + rect.width / 2 : focalX;
+        var fy = focalY == null ? rect.top + rect.height / 2 : focalY;
+        var ratioX = editorBody.scrollWidth > 0
+          ? (editorBody.scrollLeft + (fx - rect.left)) / editorBody.scrollWidth : 0;
+        var ratioY = editorBody.scrollHeight > 0
+          ? (editorBody.scrollTop + (fy - rect.top)) / editorBody.scrollHeight : 0;
+        viewScale = clamped;
+        applyViewScale();
+        editorBody.scrollLeft = ratioX * editorBody.scrollWidth - (fx - rect.left);
+        editorBody.scrollTop = ratioY * editorBody.scrollHeight - (fy - rect.top);
+      }
+      viewZoomInBtn.addEventListener("click", function () {
+        setViewScale(viewScale * 1.3);
+      });
+      viewZoomOutBtn.addEventListener("click", function () {
+        setViewScale(viewScale / 1.3);
+      });
       editorBody.addEventListener("wheel", function (event) {
         if (!event.ctrlKey && !event.metaKey) return;
         event.preventDefault();
-        var now = Date.now();
-        if (now - lastWheelZoomAt < 160) return;
-        lastWheelZoomAt = now;
-        setZoom(state.grid.zoom + (event.deltaY < 0 ? 1 : -1));
+        setViewScale(viewScale * (event.deltaY < 0 ? 1.12 : 1 / 1.12),
+          event.clientX, event.clientY);
       }, { passive: false });
+
+      /* 2本指ピンチでマスの大きさ、1本指ドラッグでスクロール。
+         touch-action を止めているので、スクロールはここで動かす */
+      var editorPointers = new Map();
+      var pinchState = null;
+      var dragState = null;
+      var scrollAnimId = null;
+      var lastPinchEndAt = 0;
+      function stopScrollAnim() {
+        if (scrollAnimId) cancelAnimationFrame(scrollAnimId);
+        scrollAnimId = null;
+      }
+      function pointerDistance(a, b) {
+        var dx = a.x - b.x;
+        var dy = a.y - b.y;
+        return Math.sqrt(dx * dx + dy * dy);
+      }
+      editorBody.addEventListener("pointerdown", function (event) {
+        // スクロールバーをつかんだときは、ブラウザの動きに任せる
+        if (event.target === editorBody &&
+            (event.offsetX > editorBody.clientWidth ||
+             event.offsetY > editorBody.clientHeight)) return;
+        stopScrollAnim();
+        editorPointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
+        if (editorPointers.size === 2) {
+          var pts = Array.from(editorPointers.values());
+          pinchState = {
+            startDistance: Math.max(pointerDistance(pts[0], pts[1]), 1),
+            startScale: viewScale
+          };
+          dragState = null;
+        } else if (editorPointers.size === 1) {
+          dragState = {
+            id: event.pointerId,
+            startX: event.clientX, startY: event.clientY,
+            lastX: event.clientX, lastY: event.clientY,
+            startScrollLeft: editorBody.scrollLeft,
+            startScrollTop: editorBody.scrollTop,
+            dragging: false,
+            velocityX: 0, velocityY: 0,
+            lastTime: performance.now()
+          };
+        }
+      });
+      editorBody.addEventListener("pointermove", function (event) {
+        if (!editorPointers.has(event.pointerId)) return;
+        editorPointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
+        if (pinchState && editorPointers.size >= 2) {
+          var pts = Array.from(editorPointers.values());
+          var centerX = (pts[0].x + pts[1].x) / 2;
+          var centerY = (pts[0].y + pts[1].y) / 2;
+          setViewScale(
+            pinchState.startScale *
+              pointerDistance(pts[0], pts[1]) / pinchState.startDistance,
+            centerX, centerY
+          );
+          return;
+        }
+        if (!dragState || dragState.id !== event.pointerId) return;
+        var dx = event.clientX - dragState.startX;
+        var dy = event.clientY - dragState.startY;
+        if (!dragState.dragging && dx * dx + dy * dy < 36) return;
+        dragState.dragging = true;
+        var now = performance.now();
+        var dt = Math.max(now - dragState.lastTime, 1);
+        dragState.velocityX = (event.clientX - dragState.lastX) / dt;
+        dragState.velocityY = (event.clientY - dragState.lastY) / dt;
+        dragState.lastX = event.clientX;
+        dragState.lastY = event.clientY;
+        dragState.lastTime = now;
+        editorBody.scrollLeft = dragState.startScrollLeft - dx;
+        editorBody.scrollTop = dragState.startScrollTop - dy;
+      });
+      function endEditorPointer(event) {
+        var wasPinching = !!pinchState;
+        editorPointers.delete(event.pointerId);
+        if (pinchState && editorPointers.size < 2) {
+          pinchState = null;
+          lastPinchEndAt = Date.now();
+          // 残った指でそのままスクロールが始まらないよう、置き直しから始める
+          dragState = null;
+        }
+        if (dragState && dragState.id === event.pointerId) {
+          var finished = dragState;
+          dragState = null;
+          if (!wasPinching && finished.dragging &&
+              event.type === "pointerup") {
+            var vx = -finished.velocityX * 16;
+            var vy = -finished.velocityY * 16;
+            if (Math.abs(vx) > 1 || Math.abs(vy) > 1) {
+              var step = function () {
+                editorBody.scrollLeft += vx;
+                editorBody.scrollTop += vy;
+                vx *= 0.92;
+                vy *= 0.92;
+                if (Math.abs(vx) > 0.4 || Math.abs(vy) > 0.4) {
+                  scrollAnimId = requestAnimationFrame(step);
+                } else {
+                  scrollAnimId = null;
+                }
+              };
+              scrollAnimId = requestAnimationFrame(step);
+            }
+          }
+        }
+        if (editorPointers.size === 0) {
+          pinchState = null;
+          dragState = null;
+        }
+      }
+      editorBody.addEventListener("pointerup", endEditorPointer);
+      editorBody.addEventListener("pointercancel", endEditorPointer);
+      // iOSで画面全体が拡大しないようにする
+      editor.addEventListener("gesturestart", function (event) {
+        event.preventDefault();
+      });
 
       function refreshEditorBarNav() {
         editorBarLabel.textContent =
@@ -3842,7 +4096,8 @@
           dragged = true;
         });
         return function () {
-          var wasDragged = dragged;
+          var wasDragged = dragged || !!pinchState ||
+            Date.now() - lastPinchEndAt < 350;
           dragged = false;
           startX = null;
           startY = null;
@@ -3858,10 +4113,14 @@
         editor.style.setProperty("--editor-color", track.color);
         editorKind.textContent = isDrumType(track.type)
           ? "ドラム" : TYPES[track.type].name;
+        editorKind.hidden = editorKind.textContent === track.name;
         editorTitle.textContent = track.name;
         editorHint.textContent =
+          "マスを押すと置ける／消える。2本指で大きさ変更。";
+        editorHint.title =
           "今は" + currentGridLabel() + "で置けるよ。マスを押すと音が置けて、" +
-          "光っているマスを押すと消えるよ。" +
+          "光っているマスを押すと消えるよ。2本指を広げるとマスが大きく、" +
+          "縮めると小さくなって全体が見渡せるよ。" +
           (isDrumType(track.type) ? "" : "横が時間、縦が音の高さだよ。");
         refreshTimbrePanel(track);
         refreshGridControls();
@@ -3897,13 +4156,10 @@
           var perRow = division / rows;
           var beats = document.createElement("div");
           beats.className = "drum-beats";
-          beats.style.minWidth = (64 + perRow * 52) + "px";
           for (var rowIndex = 0; rowIndex < rows; rowIndex++) {
             (function (rowIndex) {
               var rowEl = document.createElement("div");
               rowEl.className = "drum-beat-row";
-              rowEl.style.gridTemplateColumns =
-                "56px repeat(" + perRow + ", minmax(44px, 1fr))";
               var beatLabel = document.createElement("span");
               beatLabel.className = "drum-beat-label";
               beatLabel.textContent = perBeat >= 1
@@ -3942,12 +4198,12 @@
             })(rowIndex);
           }
           editorBody.appendChild(beats);
+          editorGridEl = beats;
+          editorGridKind = "drum";
+          editorGridCols = perRow;
         } else {
           var pianoRoll = document.createElement("div");
           pianoRoll.className = "piano-roll";
-          pianoRoll.style.gridTemplateColumns =
-            "72px repeat(" + division + ", minmax(46px, 1fr))";
-          pianoRoll.style.minWidth = (72 + division * 50) + "px";
           for (var row = 0; row < 13; row++) {
             (function (row) {
               var midi = TYPES[track.type].topMidi - row;
@@ -3999,7 +4255,11 @@
             })(row);
           }
           editorBody.appendChild(pianoRoll);
+          editorGridEl = pianoRoll;
+          editorGridKind = "piano";
+          editorGridCols = division;
         }
+        applyViewScale();
         refreshEditorStep();
       }
       function refreshEditorStep() {

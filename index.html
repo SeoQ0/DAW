@@ -1052,9 +1052,8 @@
         min-height: var(--pad-h, 76px);
         padding: 3px 6px;
         box-shadow: 6px 0 8px rgba(0, 0, 0, 0.35);
-        border: 1px solid var(--line);
-        border-radius: 8px;
-        background: var(--panel-2);
+        border: none;
+        background: transparent;
         display: flex;
         align-items: center;
         justify-content: center;
@@ -1133,9 +1132,8 @@
         min-height: var(--cell-h, 46px);
         padding: 3px 8px;
         box-shadow: 6px 0 8px rgba(0, 0, 0, 0.35);
-        border: 1px solid var(--line);
-        border-radius: 8px;
-        background: var(--panel-2);
+        border: none;
+        background: transparent;
         display: flex;
         flex-direction: column;
         align-items: flex-start;
@@ -1154,8 +1152,36 @@
         font-size: 9px;
       }
       .note-label.black-label {
-        background: #0f141f;
         color: var(--sub);
+      }
+      /* 左に固定した札の裏板。横にずらしても、札の左や行のすき間、
+         札の角からマスが見えないよう、編集画面と同じ色で左端までふさぐ。
+         押す場所は札そのもののまま（裏板は押せない） */
+      .note-label::before, .drum-beat-label::before,
+      .beat-head-corner::before {
+        content: "";
+        position: absolute;
+        z-index: -2;
+        top: calc(-1 * var(--grid-gap, 4px));
+        bottom: calc(-1 * var(--grid-gap, 4px));
+        left: -40px;
+        right: 0;
+        background: #121826;
+        pointer-events: none;
+      }
+      /* 札そのものの見た目は、裏板の上に重ねて描く */
+      .note-label::after, .drum-beat-label::after {
+        content: "";
+        position: absolute;
+        z-index: -1;
+        inset: 0;
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        background: var(--panel-2);
+        pointer-events: none;
+      }
+      .note-label.black-label::after {
+        background: #0f141f;
       }
       .piano-cell {
         position: relative;
@@ -1434,9 +1460,33 @@
         padding: 12px 0;
         border-top: 1px solid var(--line);
       }
-      .setting-field > label, .setting-label-row label {
+      .setting-field > label, .setting-label-row label, .setting-label-text {
         font-size: 14px;
         font-weight: 900;
+      }
+      /* 音の名前の表記（ドレミ／CDE）の切り替え */
+      .note-name-switch {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 6px;
+        padding: 4px;
+        border: 1.5px solid var(--line);
+        border-radius: 999px;
+        background: var(--panel-3);
+      }
+      .note-name-btn {
+        min-height: 44px;
+        padding: 8px 12px;
+        border: none;
+        border-radius: 999px;
+        background: transparent;
+        color: var(--sub);
+        font-size: 15px;
+        font-weight: 900;
+      }
+      .note-name-btn[aria-pressed="true"] {
+        background: var(--text);
+        color: #11131a;
       }
       .setting-label-row {
         display: flex;
@@ -1849,6 +1899,16 @@
             </button>
           </div>
         </section>
+        <section class="settings-section" aria-label="表示">
+          <h3>表示</h3>
+          <div class="setting-field">
+            <span class="setting-label-text" id="noteNameLabel">音の名前</span>
+            <div class="note-name-switch" role="group" aria-labelledby="noteNameLabel">
+              <button id="noteNameDoremiBtn" class="note-name-btn" type="button" aria-pressed="true">ドレミ</button>
+              <button id="noteNameCdeBtn" class="note-name-btn" type="button" aria-pressed="false">CDE</button>
+            </div>
+          </div>
+        </section>
         <section class="settings-section" aria-label="プロジェクト">
           <h3>プロジェクト</h3>
           <div class="settings-actions">
@@ -2002,6 +2062,8 @@
       var SAVE_KEY = "web-daw-v1";
       var BACKUP_KEY = "web-daw-v1-backup";
       var BEFORE_V3_KEY = "web-daw-before-v3";
+      // 音の名前の表記は曲とは別に覚える（曲を変えても表記はそのまま）
+      var NOTE_NAME_KEY = "web-daw-note-names";
       var TYPES = {
         kick:    { name: "キック",         color: "#ff5a3c", vol: 0.9,  drum: true },
         snare:   { name: "スネア",         color: "#ffb020", vol: 0.85, drum: true },
@@ -2204,14 +2266,26 @@
         sortNotes(list);
         return true;
       }
-      // 音の名前は高さから決める。ド(C)から半音ずつ並んでいる
+      // 音の名前は高さから決める。ド(C)から半音ずつ並んでいる。
+      // 表記は設定で「ドレミ」と「CDE」を切り替えられて、次に開いても残る
       var PITCH_NAMES = ["ド", "ド#", "レ", "レ#", "ミ", "ファ",
                          "ファ#", "ソ", "ソ#", "ラ", "ラ#", "シ"];
+      var PITCH_NAMES_CDE = ["C", "C#", "D", "D#", "E", "F",
+                             "F#", "G", "G#", "A", "A#", "B"];
+      var noteNameStyle = "doremi";
+      try {
+        if (localStorage.getItem(NOTE_NAME_KEY) === "cde") {
+          noteNameStyle = "cde";
+        }
+      } catch (error) {
+        // 読めない環境ではドレミのまま続ける
+      }
       function pitchClass(midi) {
         return ((midi % 12) + 12) % 12;
       }
       function pitchName(midi) {
-        return PITCH_NAMES[pitchClass(midi)];
+        var names = noteNameStyle === "cde" ? PITCH_NAMES_CDE : PITCH_NAMES;
+        return names[pitchClass(midi)];
       }
       // ピアノの黒い鍵盤にあたる音
       function isBlackKey(midi) {
@@ -3171,6 +3245,8 @@
       var topBpm = document.getElementById("topBpm");
       var volumeValue = document.getElementById("volumeValue");
       var loopState = document.getElementById("loopState");
+      var noteNameDoremiBtn = document.getElementById("noteNameDoremiBtn");
+      var noteNameCdeBtn = document.getElementById("noteNameCdeBtn");
       var settingsBtn = document.getElementById("settingsBtn");
       var settingsBackdrop = document.getElementById("settingsBackdrop");
       var settingsSheet = document.getElementById("settingsSheet");
@@ -6133,6 +6209,7 @@
         volumeInput.value = String(Math.round(state.volume * 100));
         volumeValue.textContent = Math.round(state.volume * 100) + "%";
         refreshLoopButton();
+        refreshNoteNameButtons();
         refreshGridControls();
       }
 
@@ -6195,6 +6272,30 @@
       settingsBtn.addEventListener("click", openSettings);
       settingsCloseBtn.addEventListener("click", closeSettings);
       settingsBackdrop.addEventListener("click", closeSettings);
+      // 音の名前の表記。今の表記に合わせてボタンの見た目をそろえる
+      function refreshNoteNameButtons() {
+        noteNameDoremiBtn.setAttribute("aria-pressed",
+          noteNameStyle === "doremi" ? "true" : "false");
+        noteNameCdeBtn.setAttribute("aria-pressed",
+          noteNameStyle === "cde" ? "true" : "false");
+      }
+      function setNoteNameStyle(style) {
+        noteNameStyle = style;
+        try {
+          localStorage.setItem(NOTE_NAME_KEY, style);
+        } catch (error) {
+          // 保存できない環境では、今開いている間だけ切り替わる
+        }
+        refreshNoteNameButtons();
+        // 編集画面を開いたまま切り替えたときも、札をすぐ描き直す
+        if (editorOpen) renderEditor();
+      }
+      noteNameDoremiBtn.addEventListener("click", function () {
+        setNoteNameStyle("doremi");
+      });
+      noteNameCdeBtn.addEventListener("click", function () {
+        setNoteNameStyle("cde");
+      });
       document.addEventListener("keydown", function (event) {
         if (event.key === "Escape" && settingsOpen) closeSettings();
       });

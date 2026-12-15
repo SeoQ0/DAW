@@ -5423,11 +5423,14 @@
             "transform 230ms cubic-bezier(0.32, 0.72, 0.24, 1), opacity 230ms ease";
           editor.style.transformOrigin = "0 0";
           editor.style.transform = editorFlipTransform(rect);
-          editor.style.opacity = "0.55";
+          editor.style.opacity = "0";
           editorAnimTimer = setTimeout(function () {
+            // 最後の状態に一瞬で切り替える（transitionを先に消すと、縮んだ状態から元に戻る動きが始まってしまう）
             editor.style.transition = "none";
             editor.classList.remove("open");
-            clearEditorInline();
+            editor.style.transform = "";
+            editor.style.opacity = "";
+            editor.style.transformOrigin = "";
             void editor.offsetWidth;
             editor.style.transition = "";
           }, 240);

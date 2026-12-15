@@ -60,9 +60,9 @@
       .settings-btn, .grid-pill, .tutorial-btn, .bar-btn, .bar-drop-label,
       .track-open, .track-menu-btn, .mute-btn, .track-delete-btn,
       .add-track-btn, .ghost-btn, .editor-close, .editor-menu-btn,
-      .bar-nav-btn, .bar-nav-label, .menu-item, .editor-delete, .grid-btn,
+      .bar-nav-label, .menu-item, .editor-delete, .grid-btn,
       .grid-current, .timbre-chip, .note-name-btn, .tutorial-number,
-      .loop-btn, .beat-head, .note-label, .drum-beat-label, .top-title,
+      .loop-btn, .beat-head, .note-label, .drum-beat-label, .top-title-text,
       .drum-pad, .export-status a {
         line-height: 1.15;
         text-box: trim-both cap alphabetic;
@@ -106,13 +106,29 @@
         align-items: center;
         gap: 9px;
       }
+      /* 曲名は押すと直せる。見た目は今のまま、押せる範囲だけ
+         空いている幅いっぱいに広げる（長い名前は今まで通り「…」） */
       .top-title {
+        flex: 1 1 auto;
+        min-width: 0;
+        min-height: 44px;
+        margin: 0;
+        padding: 0 2px;
+        border: none;
+        border-radius: 10px;
+        background: transparent;
+        display: flex;
+        align-items: center;
+        text-align: left;
+        font-size: 20px;
+        font-weight: 900;
+      }
+      .top-title:active { opacity: 0.72; }
+      .top-title-text {
         min-width: 0;
         overflow: hidden;
         text-overflow: ellipsis;
         white-space: nowrap;
-        font-size: 20px;
-        font-weight: 900;
       }
       .settings-btn {
         flex: 0 0 auto;
@@ -920,8 +936,19 @@
         border: none;
         border-radius: 999px;
         background: transparent;
-        font-size: 20px;
-        font-weight: 900;
+      }
+      /* 矢印は字（‹ ›）だと字の置き場所の都合で下に寄るので、
+         「…」の点と同じく絵で描いて、札の真ん中に置く。
+         左右とも同じ大きさで、向きだけ逆 */
+      .bar-nav-btn svg {
+        display: block;
+        width: 9px;
+        height: 16px;
+        fill: none;
+        stroke: currentColor;
+        stroke-width: 2.6;
+        stroke-linecap: round;
+        stroke-linejoin: round;
       }
       .bar-nav-btn:disabled {
         opacity: 0.35;
@@ -1888,7 +1915,7 @@
     <header class="topbar">
       <div class="topbar-inner">
         <div class="title-field">
-          <span id="topTitle" class="top-title">新しい曲</span>
+          <button id="topTitleBtn" class="top-title" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="settingsSheet" aria-label="曲名を直す：新しい曲" title="曲名を直す"><span id="topTitle" class="top-title-text">新しい曲</span></button>
         </div>
         <button id="gridPill" class="grid-pill" type="button" aria-pressed="false" title="3連符">
           <span id="gridPillLabel" class="grid-pill-label">16分</span>
@@ -1899,7 +1926,7 @@
           <span class="bpm-unit" aria-hidden="true">BPM</span>
         </div>
         <button id="tutorialBtn" class="tutorial-btn" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="tutorialSheet" aria-label="チュートリアルを見る" title="チュートリアルを見る">?</button>
-        <button id="settingsBtn" class="settings-btn" type="button" aria-haspopup="dialog" aria-expanded="false" aria-label="設定" title="設定">
+        <button id="settingsBtn" class="settings-btn" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="settingsSheet" aria-label="設定" title="設定">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M19 7h1M4 17h3M13 17h7"/><circle cx="16" cy="7" r="2.4"/><circle cx="10" cy="17" r="2.4"/></svg>
           <span class="settings-label">設定</span>
         </button>
@@ -1957,9 +1984,9 @@
           <div id="timbreGroups"></div>
         </div>
         <div class="bar-nav" role="group" aria-label="直す小節">
-          <button id="prevBarBtn" class="bar-nav-btn" type="button" aria-label="前の小節へ">‹</button>
+          <button id="prevBarBtn" class="bar-nav-btn" type="button" aria-label="前の小節へ"><svg viewBox="0 0 10 18" aria-hidden="true"><path d="M8 2 2 9l6 7"/></svg></button>
           <span id="editorBarLabel" class="bar-nav-label">1小節目</span>
-          <button id="nextBarBtn" class="bar-nav-btn" type="button" aria-label="次の小節へ">›</button>
+          <button id="nextBarBtn" class="bar-nav-btn" type="button" aria-label="次の小節へ"><svg viewBox="0 0 10 18" aria-hidden="true"><path d="m2 2 6 7-6 7"/></svg></button>
         </div>
       </div>
       <div class="grid-bar" role="group" aria-label="編集の操作">
@@ -3372,6 +3399,7 @@
       var editorMenu = document.getElementById("editorMenu");
       var addTrackBtn = document.getElementById("addTrackBtn");
       var topTitle = document.getElementById("topTitle");
+      var topTitleBtn = document.getElementById("topTitleBtn");
       var topBpm = document.getElementById("topBpm");
       var volumeValue = document.getElementById("volumeValue");
       var loopState = document.getElementById("loopState");
@@ -3381,6 +3409,7 @@
       var settingsBackdrop = document.getElementById("settingsBackdrop");
       var settingsSheet = document.getElementById("settingsSheet");
       var settingsCloseBtn = document.getElementById("settingsClose");
+      var settingsBody = settingsSheet.querySelector(".settings-body");
       var tutorialBtn = document.getElementById("tutorialBtn");
       var editorTutorialBtn = document.getElementById("editorTutorialBtn");
       var tutorialBackdrop = document.getElementById("tutorialBackdrop");
@@ -3399,6 +3428,7 @@
       var timbrePickerTrackId = null;
       var lastTimbreOpener = null;
       var settingsOpen = false;
+      var lastSettingsOpener = null;
       var tutorialOpen = false;
       var lastTutorialOpener = null;
       var prevBarBtn = document.getElementById("prevBarBtn");
@@ -6445,9 +6475,14 @@
       }
       bindBpmNumber(topBpm);
       bindBpmNumber(bpmNumberInput);
+      // 上の曲名。押すボタンの読み上げ名も一緒にそろえる
+      function refreshTopTitle(text) {
+        topTitle.textContent = text;
+        topTitleBtn.setAttribute("aria-label", "曲名を直す：" + text);
+      }
       function refreshSongControls() {
         songTitleInput.value = state.title;
-        topTitle.textContent = state.title;
+        refreshTopTitle(state.title);
         syncBpmControls();
         volumeInput.value = String(Math.round(state.volume * 100));
         volumeValue.textContent = Math.round(state.volume * 100) + "%";
@@ -6458,14 +6493,22 @@
 
       songTitleInput.addEventListener("input", function () {
         state.title = songTitleInput.value.slice(0, 40);
-        topTitle.textContent = state.title || "新しい曲";
+        refreshTopTitle(state.title || "新しい曲");
         save();
       });
       songTitleInput.addEventListener("blur", function () {
         state.title = readTitle(songTitleInput.value);
         songTitleInput.value = state.title;
-        topTitle.textContent = state.title;
+        refreshTopTitle(state.title);
         save();
+      });
+      // 曲名の欄で Enter を押したら、直し終わりとして閉じて戻る
+      // （変換の確定の Enter では閉じない）
+      songTitleInput.addEventListener("keydown", function (event) {
+        if (event.key === "Enter" && !event.isComposing) {
+          event.preventDefault();
+          closeSettings();
+        }
       });
       bpmInput.addEventListener("input", function () {
         setBpm(Number(bpmInput.value));
@@ -6493,15 +6536,26 @@
       });
 
       /* ---------- 設定画面 ---------- */
-      function openSettings() {
+      // opener は開いたボタン（閉じたらそこへ戻る）。
+      // focusTitle のときは曲名の欄をすぐ打てる形で開く
+      function openSettings(opener, focusTitle) {
         closeTutorial(false);
         closeTimbrePicker(false);
         settingsOpen = true;
+        lastSettingsOpener = opener || settingsBtn;
         settingsBackdrop.classList.add("open");
         settingsSheet.classList.add("open");
         settingsSheet.setAttribute("aria-hidden", "false");
         settingsBtn.setAttribute("aria-expanded", "true");
-        settingsCloseBtn.focus({ preventScroll: true });
+        topTitleBtn.setAttribute("aria-expanded", "true");
+        if (focusTitle) {
+          // 前に下まで見ていたときでも、曲名の欄が見える場所から開く
+          settingsBody.scrollTop = 0;
+          songTitleInput.focus({ preventScroll: true });
+          songTitleInput.select();
+        } else {
+          settingsCloseBtn.focus({ preventScroll: true });
+        }
       }
       function closeSettings() {
         if (!settingsOpen) return;
@@ -6510,9 +6564,19 @@
         settingsSheet.classList.remove("open");
         settingsSheet.setAttribute("aria-hidden", "true");
         settingsBtn.setAttribute("aria-expanded", "false");
-        settingsBtn.focus({ preventScroll: true });
+        topTitleBtn.setAttribute("aria-expanded", "false");
+        var opener = lastSettingsOpener;
+        lastSettingsOpener = null;
+        if (!opener || !document.contains(opener)) opener = settingsBtn;
+        opener.focus({ preventScroll: true });
       }
-      settingsBtn.addEventListener("click", openSettings);
+      settingsBtn.addEventListener("click", function () {
+        openSettings(settingsBtn, false);
+      });
+      // 上の曲名を押したら、設定の曲名の欄が開いてすぐ直せる
+      topTitleBtn.addEventListener("click", function () {
+        openSettings(topTitleBtn, true);
+      });
       settingsCloseBtn.addEventListener("click", closeSettings);
       settingsBackdrop.addEventListener("click", closeSettings);
       // 音の名前の表記。今の表記に合わせてボタンの見た目をそろえる

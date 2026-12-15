@@ -1786,6 +1786,38 @@
         transform: scale(1.35);
       }
 
+      /* 字は行の箱の真ん中より少し上に見える（下に空きが残るぶん）。
+         横並びの札やボタンでは text-box の切り取りが中の字に効かないので、
+         上の余白を1px増やして下を1px減らし、中身を1pxだけ下げる。
+         「…」の点は描いた絵なので、ここには入れない */
+      .grid-current, .grid-pill, .editor-close, .track-open {
+        padding-top: 7px;
+        padding-bottom: 5px;
+      }
+      .settings-btn, .bar-btn, .menu-item, .timbre-chip,
+      .note-name-btn, .track-delete-btn {
+        padding-top: 9px;
+        padding-bottom: 7px;
+      }
+      .grid-btn:not(.view-btn) {
+        padding-top: 7px;
+        padding-bottom: 5px;
+      }
+      .mute-btn {
+        padding-top: 5px;
+        padding-bottom: 3px;
+      }
+      .add-track-btn {
+        padding-top: 11px;
+        padding-bottom: 9px;
+      }
+      .ghost-btn {
+        padding-top: 10px;
+        padding-bottom: 8px;
+      }
+      /* 小節の表示は札の中の字だけなので、そのまま1px下げる */
+      .bar-nav-label { transform: translateY(1px); }
+
       @media (max-width: 640px) {
         .topbar-inner { gap: 6px; padding: 8px 10px; }
         .top-title { font-size: 17px; }

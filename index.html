@@ -193,12 +193,34 @@
         line-height: 1.6;
       }
       .load-error[hidden] { display: none; }
-      .hint {
-        margin: 2px 2px 12px;
-        color: var(--sub);
+      .tutorial-row {
+        display: flex;
+        justify-content: flex-end;
+        margin: 0 2px 14px;
+      }
+      .tutorial-btn {
+        min-height: 44px;
+        padding: 8px 15px;
+        border: 1.5px solid var(--line);
+        border-radius: 999px;
+        background: var(--panel-2);
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
         font-size: 14px;
-        font-weight: 700;
-        line-height: 1.6;
+        font-weight: 900;
+        white-space: nowrap;
+      }
+      .tutorial-btn:active { transform: scale(0.98); }
+      .tutorial-btn svg, .tutorial-menu-item svg {
+        width: 18px;
+        height: 18px;
+        flex: 0 0 auto;
+        fill: none;
+        stroke: currentColor;
+        stroke-width: 2;
+        stroke-linecap: round;
+        stroke-linejoin: round;
       }
       .song-tools {
         display: flex;
@@ -254,11 +276,6 @@
         scroll-snap-type: x proximity;
         scrollbar-width: thin;
         -webkit-overflow-scrolling: touch;
-      }
-      .timeline-hint {
-        color: var(--sub);
-        font-size: 12px;
-        font-weight: 700;
       }
       .bar-card {
         position: relative;
@@ -666,13 +683,6 @@
       }
       .add-track-btn:active { transform: scale(0.99); }
       .add-track-btn:disabled { opacity: 0.45; cursor: default; }
-      .add-track-hint {
-        margin: 8px 2px 0;
-        color: var(--sub);
-        font-size: 13px;
-        font-weight: 700;
-        text-align: center;
-      }
       @keyframes track-in {
         from { opacity: 0; transform: translateY(10px); }
         to { opacity: 1; transform: translateY(0); }
@@ -748,14 +758,6 @@
         border-color: var(--hihat);
         color: var(--hihat);
       }
-      .foot-note {
-        margin: 14px 2px 0;
-        color: var(--sub);
-        font-size: 13px;
-        font-weight: 700;
-        line-height: 1.7;
-      }
-
       /* ---- 下から出る直す画面 ---- */
       .editor {
         --editor-color: var(--melody);
@@ -1310,13 +1312,6 @@
         from { opacity: 0; transform: translateY(-6px); }
         to { opacity: 1; transform: translateY(0); }
       }
-      .timbre-hint {
-        margin: 0 2px 10px;
-        color: var(--sub);
-        font-size: 13px;
-        font-weight: 700;
-        line-height: 1.6;
-      }
       .timbre-group + .timbre-group { margin-top: 14px; }
       .timbre-group-head {
         margin: 0 2px 8px;
@@ -1374,8 +1369,6 @@
         border-radius: 4px;
         background: var(--picker-color, var(--melody));
       }
-      .timbre-sheet .timbre-hint { margin-bottom: 14px; }
-
       /* ---- 設定画面 ---- */
       .settings-backdrop {
         position: fixed;
@@ -1457,13 +1450,6 @@
         font-weight: 700;
         font-variant-numeric: tabular-nums;
       }
-      .setting-hint {
-        margin: 8px 2px 0;
-        color: var(--sub);
-        font-size: 13px;
-        font-weight: 700;
-        line-height: 1.6;
-      }
       #songTitle {
         width: 100%;
         min-width: 0;
@@ -1523,6 +1509,47 @@
         height: 20px;
       }
       #loopState { font-weight: 900; }
+
+      /* ---- チュートリアル ---- */
+      .tutorial-sheet { z-index: 59; }
+      .tutorial-sheet .settings-body { gap: 0; }
+      .tutorial-steps {
+        margin: 0;
+        padding: 0;
+        list-style: none;
+      }
+      .tutorial-step {
+        display: grid;
+        grid-template-columns: 34px minmax(0, 1fr);
+        gap: 12px;
+        padding: 16px 2px;
+        border-top: 1px solid var(--line);
+      }
+      .tutorial-step:first-child { border-top: none; padding-top: 4px; }
+      .tutorial-number {
+        width: 34px;
+        height: 34px;
+        border-radius: 50%;
+        background: var(--text);
+        color: #11131a;
+        display: grid;
+        place-items: center;
+        font-size: 16px;
+        font-weight: 900;
+        font-variant-numeric: tabular-nums;
+      }
+      .tutorial-step h3 {
+        margin: 3px 0 5px;
+        font-size: 16px;
+        line-height: 1.35;
+      }
+      .tutorial-step p {
+        margin: 0;
+        color: var(--sub);
+        font-size: 14px;
+        font-weight: 700;
+        line-height: 1.65;
+      }
 
       /* ---- 下の再生バー ---- */
       .transport {
@@ -1630,7 +1657,8 @@
         .grid-pill-label { font-size: 14px; }
         .settings-btn { padding-inline: 10px; }
         main { padding-inline: 10px; padding-top: 14px; }
-        .hint { font-size: 13px; }
+        .tutorial-row { margin-bottom: 12px; }
+        .tutorial-step { gap: 10px; padding-block: 14px; }
         .track-head, .track-row {
           grid-template-columns: 138px minmax(0, 1fr);
           gap: 8px;
@@ -1674,12 +1702,9 @@
           transition: none;
         }
         .timbre-panel, .editor-menu { animation: none; }
-        .timbre-chip:active, .add-track-btn:active, .track-open:active { transform: none; }
+        .timbre-chip:active, .add-track-btn:active, .track-open:active, .tutorial-btn:active { transform: none; }
         .track-row.new { animation: none; }
       }
-      .howto summary { min-height: 44px; display: flex; align-items: center; gap: 6px; cursor: pointer; font-weight: 700; }
-      .howto summary::before { content: "▸"; }
-      .howto[open] summary::before { content: "▾"; }
     </style>
   </head>
   <body>
@@ -1688,12 +1713,12 @@
         <div class="title-field">
           <span id="topTitle" class="top-title">新しい曲</span>
         </div>
-        <button id="gridPill" class="grid-pill" type="button" aria-pressed="false" title="押すと3連符のオン・オフが切り替わるよ">
+        <button id="gridPill" class="grid-pill" type="button" aria-pressed="false" title="3連符">
           <span id="gridPillLabel" class="grid-pill-label">16分</span>
           <span id="gridPillTriplet" class="grid-pill-triplet">3連符オフ</span>
         </button>
         <div class="top-bpm">
-          <input class="bpm-value" id="topBpm" type="number" inputmode="numeric" min="40" max="240" step="1" value="120" aria-label="速さ（BPM）。数字をそのまま打って変えられるよ" title="速さ（BPM）。数字をそのまま打てるよ" />
+          <input class="bpm-value" id="topBpm" type="number" inputmode="numeric" min="40" max="240" step="1" value="120" aria-label="速さ（BPM）" title="速さ（BPM）" />
           <span class="bpm-unit" aria-hidden="true">BPM</span>
         </div>
         <button id="settingsBtn" class="settings-btn" type="button" aria-haspopup="dialog" aria-expanded="false">
@@ -1705,14 +1730,16 @@
 
     <main>
       <p id="loadError" class="load-error" role="alert" hidden>前の曲を読めませんでした</p>
-      <details class="howto"><summary>使い方を見る</summary>
-      <p class="hint">小節を押すと、その小節を直せるよ。▶を押すと、その小節から鳴るよ。小節を長押しして横にずらすと、順番を変えられるよ（マウスではそのまま引っぱれるよ）。トラックの名前を押すと音色が変えられて、右のマスを押すと画面いっぱいに直す画面が出るよ。直す画面の見出し横の「…」に音色と「トラックを消す」が入っているよ。直す画面では「16分」の横の＋で細かい音が置けて、虫めがねや2本指でマスの大きさが変わるよ。上の「16分」は今の細かさで、押すと3連符に切り替わるよ。上の数字は速さ（BPM）で、押してそのまま打って変えられるよ。音の高さは3オクターブ分あって、直す画面で縦にずらすと高い音も低い音も置けるよ。音階のある音は、音がない場所でも長押ししながら右にずらすと長い音が置けて、置いた音も長押ししながら横にずらすと長さが変わるよ（スネアなどドラムの音は長くできないよ）。</p>
-      </details>
+      <div class="tutorial-row">
+        <button id="tutorialBtn" class="tutorial-btn" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="tutorialSheet">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h13a1 1 0 0 1 1 1v15H6a1 1 0 0 1-1-1z"/><path d="M5 16a1 1 0 0 1 1-1h13"/><path d="M9 8h6"/></svg>
+          チュートリアルを見る
+        </button>
+      </div>
 
       <div class="timeline-head">
         <h2>小節の並び</h2>
         <span id="barCount"></span>
-        <span class="timeline-hint">長押しで移動</span>
       </div>
       <div id="timeline" class="timeline" aria-label="小節の並び"></div>
 
@@ -1731,10 +1758,8 @@
 
       <div class="add-track">
         <button id="addTrackBtn" class="add-track-btn" type="button">＋ トラックを足す</button>
-        <p id="addTrackHint" class="add-track-hint">押すとシンセのトラックが増えて、音色を選ぶ画面が開くよ</p>
       </div>
 
-      <p class="foot-note">曲はこの端末に自動で保存されるよ。曲名や速さ、プロジェクトの保存・読み込み、WAVで保存は「設定」からできるよ。間違えたら「元に戻す」で戻せるよ。</p>
     </main>
 
     <section id="editor" class="editor" role="dialog" aria-modal="false" aria-hidden="true" aria-labelledby="editorTitle">
@@ -1745,7 +1770,7 @@
           <h2 id="editorTitle" class="editor-title" tabindex="-1">キック</h2>
         </div>
         <div class="editor-menu-wrap">
-          <button id="editorMenuBtn" class="editor-menu-btn" type="button" aria-haspopup="true" aria-expanded="false" aria-controls="editorMenu" aria-label="音色とトラックを消すメニュー" title="音色・トラックを消す">…</button>
+          <button id="editorMenuBtn" class="editor-menu-btn" type="button" aria-haspopup="true" aria-expanded="false" aria-controls="editorMenu" aria-label="メニュー" title="メニュー">…</button>
           <div id="editorMenu" class="editor-menu" hidden>
             <button id="timbreToggle" class="menu-item timbre-toggle" type="button" aria-expanded="false" aria-controls="timbrePanel">
               <span class="dot" aria-hidden="true"></span>
@@ -1753,11 +1778,11 @@
               <span id="timbreCurrent" class="timbre-current">シンセ</span>
               <span class="timbre-change"><span class="timbre-chev" aria-hidden="true">▾</span></span>
             </button>
+            <button id="editorTutorialBtn" class="menu-item tutorial-menu-item" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="tutorialSheet"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h13a1 1 0 0 1 1 1v15H6a1 1 0 0 1-1-1z"/><path d="M5 16a1 1 0 0 1 1-1h13"/><path d="M9 8h6"/></svg><span>チュートリアルを見る</span></button>
             <button id="editorDeleteBtn" class="menu-item editor-delete" type="button" aria-label="このトラックを消す" title="このトラックを消す"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/></svg><span>トラックを消す</span></button>
           </div>
         </div>
         <div id="timbrePanel" class="timbre-panel" hidden>
-          <p class="timbre-hint">押すとその音になって、試しに鳴るよ。置いてある音はそのまま残るよ。</p>
           <div id="timbreGroups"></div>
         </div>
         <div class="bar-nav" role="group" aria-label="直す小節">
@@ -1770,15 +1795,15 @@
         <button id="editorUndoBtn" class="editor-delete undo-btn" type="button" disabled aria-label="元に戻す" title="元に戻す"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg></button>
         <span class="tool-sep" aria-hidden="true"></span>
         <div class="tool-group" role="group" aria-label="音の細かさ">
-          <button id="zoomOutBtn" class="grid-btn" type="button" aria-label="音を粗くする（細かさを下げる）">−</button>
+          <button id="zoomOutBtn" class="grid-btn" type="button" aria-label="音を粗くする">−</button>
           <span id="gridCurrent" class="grid-current" aria-live="polite">16分</span>
-          <button id="zoomInBtn" class="grid-btn" type="button" aria-label="音を細かくする（細かさを上げる）">＋</button>
+          <button id="zoomInBtn" class="grid-btn" type="button" aria-label="音を細かくする">＋</button>
         </div>
         <button id="tripletBtn" class="grid-btn triplet-btn" type="button" aria-pressed="false">3連</button>
         <span class="tool-sep" aria-hidden="true"></span>
         <div class="tool-group" role="group" aria-label="マスの大きさ">
-          <button id="viewZoomOutBtn" class="grid-btn view-btn" type="button" aria-label="マスを小さくして全体を見渡す" title="マスを小さくする"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3M8 11h6"/></svg></button>
-          <button id="viewZoomInBtn" class="grid-btn view-btn" type="button" aria-label="マスを大きくして押しやすくする" title="マスを大きくする"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3M11 8v6M8 11h6"/></svg></button>
+          <button id="viewZoomOutBtn" class="grid-btn view-btn" type="button" aria-label="マスを小さくする" title="マスを小さくする"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3M8 11h6"/></svg></button>
+          <button id="viewZoomInBtn" class="grid-btn view-btn" type="button" aria-label="マスを大きくする" title="マスを大きくする"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3M11 8v6M8 11h6"/></svg></button>
         </div>
       </div>
       <div id="editorBody" class="editor-body"></div>
@@ -1806,7 +1831,6 @@
               <span class="bpm-unit" aria-hidden="true">BPM</span>
             </div>
             <input id="bpm" type="range" min="40" max="240" step="1" value="120" />
-            <p class="setting-hint">数字をそのまま打っても変えられるよ（40〜240）。再生中でも、次の音から新しい速さになるよ。</p>
           </div>
           <div class="setting-field">
             <div class="setting-label-row">
@@ -1823,7 +1847,6 @@
               </span>
               <span id="loopState">オン</span>
             </button>
-            <p class="setting-hint">オンだと、最後まで鳴ったら先頭に戻ってくり返すよ。</p>
           </div>
         </section>
         <section class="settings-section" aria-label="プロジェクト">
@@ -1841,7 +1864,6 @@
             </div>
           </div>
           <p id="projectStatus" class="export-status" aria-live="polite"></p>
-          <p class="setting-hint">曲のデータを圧縮して、1つのファイル（.wdaw）で保存するよ。開くときは、そのファイルを選んでね。今の曲は、開く前に確かめてから置き換わるよ。</p>
         </section>
         <section class="settings-section" aria-label="保存する">
           <h3>音で保存する</h3>
@@ -1849,7 +1871,6 @@
             <button id="exportBtn" class="ghost-btn export-btn" type="button">WAVで保存</button>
           </div>
           <p id="exportStatus" class="export-status" aria-live="polite"></p>
-          <p class="setting-hint">全小節に余韻を足して、音のファイルで保存するよ。止めているトラックは鳴らないよ。</p>
         </section>
         <section class="settings-section" aria-label="やり直す">
           <h3>やり直す</h3>
@@ -1857,8 +1878,6 @@
             <button id="clearBtn" class="ghost-btn" type="button">この小節を全部消す</button>
             <button id="resetBtn" class="ghost-btn" type="button">はじめの曲に戻す</button>
           </div>
-          <p id="clearBarHint" class="setting-hint"></p>
-          <p class="setting-hint">間違えても「元に戻す」で戻せるよ。</p>
         </section>
       </div>
     </section>
@@ -1874,8 +1893,69 @@
         <button id="timbreSheetClose" class="editor-close" type="button">閉じる</button>
       </div>
       <div class="settings-body">
-        <p id="timbrePickerHint" class="timbre-hint"></p>
         <div id="timbrePickerGroups"></div>
+      </div>
+    </section>
+
+    <div id="tutorialBackdrop" class="settings-backdrop" aria-hidden="true"></div>
+    <section id="tutorialSheet" class="settings-sheet tutorial-sheet" role="dialog" aria-modal="false" aria-hidden="true" aria-labelledby="tutorialTitle">
+      <div class="editor-handle" aria-hidden="true"></div>
+      <div class="settings-head">
+        <h2 id="tutorialTitle">チュートリアル</h2>
+        <button id="tutorialClose" class="editor-close" type="button">閉じる</button>
+      </div>
+      <div class="settings-body">
+        <ol class="tutorial-steps">
+          <li class="tutorial-step">
+            <span class="tutorial-number" aria-hidden="true">1</span>
+            <div>
+              <h3>音を置く</h3>
+              <p>トラック右のマスを押して編集画面を開き、マスを押すと音が入る。もう一度押すと消える。</p>
+            </div>
+          </li>
+          <li class="tutorial-step">
+            <span class="tutorial-number" aria-hidden="true">2</span>
+            <div>
+              <h3>長い音にする</h3>
+              <p>音階のあるトラックで、置きたい場所を長押しして右へずらす。置いた音も長押しして横へずらすと長さが変わる。ドラムは短い音のまま。</p>
+            </div>
+          </li>
+          <li class="tutorial-step">
+            <span class="tutorial-number" aria-hidden="true">3</span>
+            <div>
+              <h3>小節を足す・並べ替える</h3>
+              <p>「＋小節を足す」で増やす。小節カードを長押しして横へずらすと順番が変わる。</p>
+            </div>
+          </li>
+          <li class="tutorial-step">
+            <span class="tutorial-number" aria-hidden="true">4</span>
+            <div>
+              <h3>音色を変える</h3>
+              <p>トラック名を押して選ぶ。編集画面では「…」から「音色」を選ぶ。</p>
+            </div>
+          </li>
+          <li class="tutorial-step">
+            <span class="tutorial-number" aria-hidden="true">5</span>
+            <div>
+              <h3>マスの細かさ・大きさ</h3>
+              <p>編集画面の−／＋で置ける細かさ、「3連」で3連符に切り替える。虫めがねや2本指でマスの大きさも変えられる。</p>
+            </div>
+          </li>
+          <li class="tutorial-step">
+            <span class="tutorial-number" aria-hidden="true">6</span>
+            <div>
+              <h3>再生と速さ</h3>
+              <p>下の▶で再生し、■で止める。上の数字がBPMで、押してそのまま打てる。</p>
+            </div>
+          </li>
+          <li class="tutorial-step">
+            <span class="tutorial-number" aria-hidden="true">7</span>
+            <div>
+              <h3>保存する</h3>
+              <p>「設定」からプロジェクト（.wdaw）かWAVで保存する。プロジェクトは「プロジェクトを開く」から読み込める。</p>
+            </div>
+          </li>
+        </ol>
       </div>
     </section>
 
@@ -3087,7 +3167,6 @@
       var editorMenuBtn = document.getElementById("editorMenuBtn");
       var editorMenu = document.getElementById("editorMenu");
       var addTrackBtn = document.getElementById("addTrackBtn");
-      var addTrackHint = document.getElementById("addTrackHint");
       var topTitle = document.getElementById("topTitle");
       var topBpm = document.getElementById("topBpm");
       var volumeValue = document.getElementById("volumeValue");
@@ -3096,7 +3175,11 @@
       var settingsBackdrop = document.getElementById("settingsBackdrop");
       var settingsSheet = document.getElementById("settingsSheet");
       var settingsCloseBtn = document.getElementById("settingsClose");
-      var clearBarHint = document.getElementById("clearBarHint");
+      var tutorialBtn = document.getElementById("tutorialBtn");
+      var editorTutorialBtn = document.getElementById("editorTutorialBtn");
+      var tutorialBackdrop = document.getElementById("tutorialBackdrop");
+      var tutorialSheet = document.getElementById("tutorialSheet");
+      var tutorialCloseBtn = document.getElementById("tutorialClose");
       var timbreToggle = document.getElementById("timbreToggle");
       var timbrePanel = document.getElementById("timbrePanel");
       var timbreCurrent = document.getElementById("timbreCurrent");
@@ -3104,12 +3187,14 @@
       var timbreBackdrop = document.getElementById("timbreBackdrop");
       var timbreSheet = document.getElementById("timbreSheet");
       var timbreSheetCloseBtn = document.getElementById("timbreSheetClose");
-      var timbrePickerHint = document.getElementById("timbrePickerHint");
+      var timbreSheetTitle = document.getElementById("timbreSheetTitle");
       var timbrePickerGroups = document.getElementById("timbrePickerGroups");
       var timbrePickerOpen = false;
       var timbrePickerTrackId = null;
       var lastTimbreOpener = null;
       var settingsOpen = false;
+      var tutorialOpen = false;
+      var lastTutorialOpener = null;
       var prevBarBtn = document.getElementById("prevBarBtn");
       var nextBarBtn = document.getElementById("nextBarBtn");
       var editorBarLabel = document.getElementById("editorBarLabel");
@@ -3270,7 +3355,7 @@
         nameBtn.setAttribute("aria-haspopup", "dialog");
         nameBtn.setAttribute("aria-expanded", "false");
         nameBtn.setAttribute("aria-label", track.name + "の音色を変える");
-        nameBtn.title = "押すと音色が変えられるよ";
+        nameBtn.title = "音色を変える";
         var dot = document.createElement("span");
         dot.className = "dot";
         dot.setAttribute("aria-hidden", "true");
@@ -3431,9 +3516,6 @@
       }
       function refreshTrackControls() {
         trackHeadBar.textContent = (state.selectedBar + 1) + "小節目";
-        clearBarHint.textContent =
-          "「この小節を全部消す」は、今選んでいる" + (state.selectedBar + 1) +
-          "小節目の中身を消すよ。";
         state.tracks.forEach(function (track) {
           var refs = trackEls[track.id];
           if (!refs) return;
@@ -3459,14 +3541,14 @@
           refs.deleteBtn.setAttribute(
             "aria-label",
             deleteArmed
-              ? track.name + "を本当に消す？全小節から音も消えるよ"
-              : track.name + "を消す" + (lastTrack ? "（最後の1本は消せない）" : "")
+              ? track.name + "を本当に消す"
+              : track.name + "を消す" + (lastTrack ? "（最後の1本）" : "")
           );
           refs.deleteBtn.title = lastTrack
-            ? "最後の1本は消せないよ"
+            ? "最後の1本"
             : deleteArmed
-              ? "もう一度押すと全小節から消えるよ。間違えたら「元に戻す」で戻せるよ"
-              : "2回押すと消えるよ";
+              ? "もう一度押すと消える"
+              : "消す";
           refs.volumeInput.value = String(Math.round(track.vol * 100));
           refs.block.letter.textContent = (state.selectedBar + 1) + "小節目";
           refs.block.button.setAttribute(
@@ -3672,7 +3754,7 @@
         var main = document.createElement("button");
         main.type = "button";
         main.className = "bar-main";
-        main.title = "押すとこの小節を直せるよ。長押しして横にずらすと移動できるよ";
+        main.title = "小節を直す";
         var number = document.createElement("span");
         number.className = "bar-number";
         var numberText = document.createTextNode("");
@@ -4217,11 +4299,7 @@
       function refreshAddTrackButton() {
         var full = state.tracks.length >= 12;
         addTrackBtn.disabled = full;
-        addTrackBtn.textContent = full ? "トラックは12個までだよ" : "＋ トラックを足す";
-        addTrackHint.textContent = full
-          ? "いらないトラックを消すと、また足せるよ"
-          : "押すとシンセのトラックが増えて、音色を選ぶ画面が開くよ（今" +
-            state.tracks.length + "個）";
+        addTrackBtn.textContent = full ? "トラックは12個まで" : "＋ トラックを足す";
       }
       addTrackBtn.addEventListener("click", function () {
         addTrack();
@@ -4440,9 +4518,7 @@
         if (!timbrePickerTrackId || !trackExists(timbrePickerTrackId)) return;
         var track = trackById(timbrePickerTrackId);
         timbreSheet.style.setProperty("--picker-color", track.color);
-        timbrePickerHint.textContent =
-          track.name + "の音色だよ。今は「" + TYPES[track.type].name +
-          "」だよ。押すとその音になって、試しに鳴るよ。置いてある音はそのまま残るよ。";
+        timbreSheetTitle.textContent = track.name + "の音色";
         timbrePickerGroups.querySelectorAll(".timbre-chip").forEach(function (chip) {
           chip.setAttribute(
             "aria-pressed",
@@ -4527,8 +4603,7 @@
         timbreCurrent.textContent = TYPES[track.type].name;
         timbreToggle.setAttribute(
           "aria-label",
-          "音色は" + TYPES[track.type].name + "。押すと" +
-            (editorTimbreOpen ? "閉じる" : "変えられる")
+          "音色：" + TYPES[track.type].name
         );
         timbreToggle.setAttribute("aria-expanded", editorTimbreOpen ? "true" : "false");
         timbrePanel.hidden = !editorTimbreOpen;
@@ -4643,15 +4718,14 @@
         gridPill.setAttribute("aria-pressed", state.grid.triplet ? "true" : "false");
         gridPill.setAttribute(
           "aria-label",
-          "今は" + label + "で入力するよ。押すと3連符を" +
-            (state.grid.triplet ? "オフ" : "オン") + "にする"
+          label + "、3連符" + (state.grid.triplet ? "オン" : "オフ")
         );
         gridCurrent.textContent = shortLabel;
-        gridCurrent.title = "今は" + label + "で置けるよ";
+        gridCurrent.title = label;
         tripletBtn.textContent = "3連";
         tripletBtn.setAttribute("aria-pressed", state.grid.triplet ? "true" : "false");
         tripletBtn.setAttribute("aria-label",
-          "3連符は" + (state.grid.triplet ? "オン" : "オフ") + "。押すと切り替わるよ");
+          "3連符" + (state.grid.triplet ? "オン" : "オフ"));
         tripletBtn.title = "3連符 " + (state.grid.triplet ? "オン" : "オフ");
         zoomInBtn.disabled = state.grid.zoom >= ZOOM_MAX;
         zoomOutBtn.disabled = state.grid.zoom <= ZOOM_MIN;
@@ -5767,7 +5841,7 @@
       });
       editorCloseBtn.addEventListener("click", closeEditor);
       document.addEventListener("keydown", function (event) {
-        if (event.key === "Escape" && editorOpen && !settingsOpen && !timbrePickerOpen) closeEditor();
+        if (event.key === "Escape" && editorOpen && !settingsOpen && !timbrePickerOpen && !tutorialOpen) closeEditor();
       });
 
       /* ---------- 再生(先読み予約) ---------- */
@@ -6100,6 +6174,7 @@
 
       /* ---------- 設定画面 ---------- */
       function openSettings() {
+        closeTutorial(false);
         closeTimbrePicker(false);
         settingsOpen = true;
         settingsBackdrop.classList.add("open");
@@ -6122,6 +6197,54 @@
       settingsBackdrop.addEventListener("click", closeSettings);
       document.addEventListener("keydown", function (event) {
         if (event.key === "Escape" && settingsOpen) closeSettings();
+      });
+
+      /* ---------- チュートリアル ---------- */
+      function openTutorial(opener) {
+        closeEditorMenu();
+        closeTimbrePicker(false);
+        if (settingsOpen) closeSettings();
+        tutorialOpen = true;
+        lastTutorialOpener = opener || tutorialBtn;
+        tutorialBackdrop.classList.add("open");
+        tutorialSheet.classList.add("open");
+        tutorialSheet.setAttribute("aria-hidden", "false");
+        tutorialBtn.setAttribute("aria-expanded", "true");
+        editorTutorialBtn.setAttribute("aria-expanded", "true");
+        tutorialCloseBtn.focus({ preventScroll: true });
+      }
+      function closeTutorial(returnFocus) {
+        if (!tutorialOpen) return;
+        tutorialOpen = false;
+        tutorialBackdrop.classList.remove("open");
+        tutorialSheet.classList.remove("open");
+        tutorialSheet.setAttribute("aria-hidden", "true");
+        tutorialBtn.setAttribute("aria-expanded", "false");
+        editorTutorialBtn.setAttribute("aria-expanded", "false");
+        var opener = lastTutorialOpener;
+        lastTutorialOpener = null;
+        if (!returnFocus) return;
+        // 編集画面のメニューから開いたときは、閉じたメニューではなく
+        // 「…」ボタンへ戻す
+        if (opener === editorTutorialBtn) opener = editorMenuBtn;
+        if (opener && document.contains(opener)) {
+          opener.focus({ preventScroll: true });
+        }
+      }
+      tutorialBtn.addEventListener("click", function () {
+        openTutorial(tutorialBtn);
+      });
+      editorTutorialBtn.addEventListener("click", function () {
+        openTutorial(editorTutorialBtn);
+      });
+      tutorialCloseBtn.addEventListener("click", function () {
+        closeTutorial(true);
+      });
+      tutorialBackdrop.addEventListener("click", function () {
+        closeTutorial(true);
+      });
+      document.addEventListener("keydown", function (event) {
+        if (event.key === "Escape" && tutorialOpen) closeTutorial(true);
       });
 
       /* ---------- WAVで保存 ---------- */

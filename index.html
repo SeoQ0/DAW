@@ -19,10 +19,10 @@
         --text: #f4f6fb;
         --sub: #a8b2c3;
         --line: #2a3447;
-        --cell: #252f42;
-        --cell-beat: #303c54;
-        --cell-black: #171e2b;
-        --cell-c: #2a3852;
+        --cell: #2f3c55;
+        --cell-beat: #3b4c6b;
+        --cell-black: #232f45;
+        --cell-c: #36496a;
         --playhead: rgba(255, 255, 255, 0.88);
         --kick: #ff5a3c;
         --snare: #ffb020;
@@ -193,23 +193,20 @@
         line-height: 1.6;
       }
       .load-error[hidden] { display: none; }
-      .tutorial-row {
-        display: flex;
-        justify-content: flex-end;
-        margin: 0 2px 14px;
-      }
+      /* チュートリアルは上部の「?」から開く */
       .tutorial-btn {
-        min-height: 44px;
-        padding: 8px 15px;
+        flex: 0 0 auto;
+        width: 44px;
+        height: 44px;
+        padding: 0;
         border: 1.5px solid var(--line);
-        border-radius: 999px;
+        border-radius: 50%;
         background: var(--panel-2);
-        display: inline-flex;
-        align-items: center;
-        gap: 8px;
-        font-size: 14px;
+        display: grid;
+        place-items: center;
+        font-size: 19px;
         font-weight: 900;
-        white-space: nowrap;
+        line-height: 1;
       }
       .tutorial-btn:active { transform: scale(0.98); }
       .tutorial-btn svg, .tutorial-menu-item svg {
@@ -222,25 +219,46 @@
         stroke-linecap: round;
         stroke-linejoin: round;
       }
+      /* 小節の操作はアイコン＋短い文字で1段に。削除だけ右端に離して赤系に */
       .song-tools {
         display: flex;
-        flex-wrap: wrap;
+        flex-wrap: nowrap;
         align-items: center;
-        gap: 10px 14px;
-        margin-bottom: 16px;
+        gap: 8px;
+        margin-bottom: 14px;
       }
       .bar-btn {
+        flex: 0 1 auto;
         min-height: 44px;
-        padding: 8px 15px;
+        padding: 8px 13px;
         border: 1.5px solid var(--line);
         border-radius: 999px;
         background: var(--panel-2);
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
         font-size: 13px;
         font-weight: 900;
         white-space: nowrap;
       }
+      .bar-btn svg {
+        flex: 0 0 auto;
+        width: 16px;
+        height: 16px;
+        fill: none;
+        stroke: currentColor;
+        stroke-width: 2;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+      }
+      .bar-btn.delete-bar-btn {
+        margin-left: auto;
+        border-color: color-mix(in srgb, var(--danger) 55%, var(--line));
+        color: var(--danger);
+      }
       .bar-btn.armed {
         border-color: var(--danger);
+        background: color-mix(in srgb, var(--danger) 20%, var(--panel-2));
         color: var(--danger);
       }
       .bar-btn:disabled {
@@ -393,7 +411,7 @@
       .bar-cell {
         height: 8px;
         border-radius: 2px;
-        background: #242e40;
+        background: #2d3a52;
       }
       .bar-cell.on { background: var(--row-color); }
       .bar-preview.compact { gap: 3px; }
@@ -459,7 +477,7 @@
       }
       .track-row {
         align-items: stretch;
-        padding: 10px;
+        padding: 8px;
         border: 1px solid var(--line);
         border-radius: 18px;
         background: var(--panel);
@@ -472,9 +490,14 @@
         justify-content: center;
         gap: 6px;
       }
-      .track-open {
+      .track-name-row {
+        display: flex;
+        gap: 6px;
         min-width: 0;
-        width: 100%;
+      }
+      .track-open {
+        flex: 1 1 auto;
+        min-width: 0;
         min-height: 44px;
         padding: 6px 9px;
         border: 1.5px solid var(--line);
@@ -508,6 +531,42 @@
         border-radius: 4px;
         background: var(--track-color);
       }
+      /* 「消す」は名前の横の「…」メニューの中。カードは2段で収まる */
+      .track-menu-wrap {
+        position: relative;
+        flex: 0 0 auto;
+      }
+      .track-menu-btn {
+        min-width: 44px;
+        min-height: 44px;
+        padding: 6px 8px;
+        border: 1.5px solid var(--line);
+        border-radius: 12px;
+        background: var(--panel-2);
+        color: var(--sub);
+        font-size: 18px;
+        font-weight: 900;
+        line-height: 1;
+      }
+      .track-row.menu-open {
+        position: relative;
+        z-index: 30;
+      }
+      .track-menu {
+        position: absolute;
+        top: calc(100% + 6px);
+        /* 「…」は左側の列にあるので、右へ開かないと画面からはみ出る */
+        left: 0;
+        z-index: 35;
+        min-width: 198px;
+        max-width: calc(100vw - 24px);
+        padding: 6px;
+        border: 1.5px solid var(--line);
+        border-radius: 14px;
+        background: var(--panel-3);
+        box-shadow: var(--shadow);
+      }
+      .track-menu[hidden] { display: none; }
       .track-small-controls {
         display: flex;
         align-items: center;
@@ -515,10 +574,9 @@
         min-width: 0;
       }
       .mute-btn {
-        flex: 1 1 0;
-        min-width: 0;
+        flex: 0 0 auto;
         min-height: 44px;
-        padding: 4px 9px;
+        padding: 4px 12px;
         border: 1.5px solid var(--line);
         border-radius: 999px;
         background: var(--panel-2);
@@ -533,19 +591,17 @@
         color: #fff;
       }
       .track-delete-btn {
-        flex: 1 1 0;
-        min-width: 0;
-        min-height: 44px;
-        padding: 4px 9px;
+        width: 100%;
+        min-height: 48px;
+        padding: 8px 12px;
         border: 1.5px solid var(--line);
-        border-radius: 999px;
+        border-radius: 10px;
         background: var(--panel-2);
-        color: var(--sub);
+        color: var(--danger);
         display: flex;
         align-items: center;
-        justify-content: center;
-        gap: 5px;
-        font-size: 12px;
+        gap: 7px;
+        font-size: 14px;
         font-weight: 900;
         white-space: nowrap;
       }
@@ -563,14 +619,6 @@
         background: var(--danger);
         border-color: var(--danger);
         color: #fff;
-        padding-inline: 4px;
-        line-height: 1.15;
-        white-space: normal;
-      }
-      .track-delete-btn.armed svg { display: none; }
-      .track-delete-btn.armed span {
-        max-width: 3.2em;
-        text-align: center;
       }
       .track-delete-btn:disabled {
         opacity: 0.4;
@@ -604,7 +652,7 @@
       .pattern-block {
         position: relative;
         min-width: 0;
-        min-height: 104px;
+        min-height: 88px;
         padding: 10px;
         overflow: hidden;
         border: 1.5px solid var(--line);
@@ -632,7 +680,7 @@
       .pattern-block.selected .block-letter { color: var(--track-color); }
       .mini-preview {
         position: absolute;
-        inset: 32px 12px 12px;
+        inset: 30px 12px 10px;
       }
       .mini-steps {
         display: grid;
@@ -643,7 +691,7 @@
       .mini-step {
         height: 18px;
         border-radius: 4px;
-        background: #242e40;
+        background: #2d3a52;
       }
       .mini-step.on { background: var(--track-color); }
       .mini-note {
@@ -1181,7 +1229,15 @@
         pointer-events: none;
       }
       .note-label.black-label::after {
-        background: #0f141f;
+        background: #1a2436;
+      }
+      /* ドの行は、縮小して小さい字が消えても「ド4」が残るよう、
+         大きい字のほうに番号を付けてある（小さい字は出さない） */
+      .note-label.c-label { color: var(--text); }
+      .note-label.c-label small { display: none; }
+      .note-label.c-label::after {
+        background: #2a3a58;
+        border-color: #42557a;
       }
       .piano-cell {
         position: relative;
@@ -1699,29 +1755,36 @@
       }
 
       @media (max-width: 640px) {
-        .topbar-inner { gap: 8px; padding: 8px 10px; }
+        .topbar-inner { gap: 6px; padding: 8px 10px; }
         .top-title { font-size: 17px; }
-        .bpm-value { width: 60px; font-size: 18px; }
+        .bpm-value { width: 56px; font-size: 18px; }
+        /* 「?」が入るぶん、設定はアイコンだけにする（読み上げ名は残る） */
+        .settings-label { display: none; }
+        .song-tools { gap: 6px; }
+        .bar-btn { padding-inline: 9px; gap: 4px; }
+        .bar-btn svg { width: 14px; height: 14px; }
+        .track-volume span { display: none; }
         .bpm-unit { display: none; }
         .grid-pill { padding-inline: 9px; gap: 5px; }
         .grid-pill-label { font-size: 14px; }
         .settings-btn { padding-inline: 10px; }
         main { padding-inline: 10px; padding-top: 14px; }
-        .tutorial-row { margin-bottom: 12px; }
         .tutorial-step { gap: 10px; padding-block: 14px; }
         .track-head, .track-row {
-          grid-template-columns: 138px minmax(0, 1fr);
+          grid-template-columns: 156px minmax(0, 1fr);
           gap: 8px;
         }
+        .track-menu-btn { min-width: 40px; padding-inline: 4px; }
+        .track-open .track-chev { display: none; }
         .track-head { padding-inline: 8px; }
         .pattern-blocks { gap: 7px; }
         .bar-card { flex-basis: 136px; }
         .bar-main { min-height: 118px; padding-inline: 10px; }
         .track-row { padding: 8px; border-radius: 16px; }
-        .track-open { font-size: 14px; gap: 7px; }
-        .mute-btn, .track-delete-btn { padding-inline: 6px; }
+        .track-open { font-size: 14px; gap: 6px; padding-inline: 8px; }
+        .mute-btn { padding-inline: 9px; }
         .track-volume input { min-width: 42px; }
-        .pattern-block { min-height: 104px; padding: 8px; border-radius: 12px; }
+        .pattern-block { min-height: 84px; padding: 8px; border-radius: 12px; }
         .mini-preview { inset: 32px 8px 10px; }
         .mini-steps { gap: 3px; }
         .mini-step { height: 14px; border-radius: 3px; }
@@ -1771,22 +1834,16 @@
           <input class="bpm-value" id="topBpm" type="number" inputmode="numeric" min="40" max="240" step="1" value="120" aria-label="速さ（BPM）" title="速さ（BPM）" />
           <span class="bpm-unit" aria-hidden="true">BPM</span>
         </div>
-        <button id="settingsBtn" class="settings-btn" type="button" aria-haspopup="dialog" aria-expanded="false">
+        <button id="tutorialBtn" class="tutorial-btn" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="tutorialSheet" aria-label="チュートリアルを見る" title="チュートリアルを見る">?</button>
+        <button id="settingsBtn" class="settings-btn" type="button" aria-haspopup="dialog" aria-expanded="false" aria-label="設定" title="設定">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M19 7h1M4 17h3M13 17h7"/><circle cx="16" cy="7" r="2.4"/><circle cx="10" cy="17" r="2.4"/></svg>
-          設定
+          <span class="settings-label">設定</span>
         </button>
       </div>
     </header>
 
     <main>
       <p id="loadError" class="load-error" role="alert" hidden>前の曲を読めませんでした</p>
-      <div class="tutorial-row">
-        <button id="tutorialBtn" class="tutorial-btn" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="tutorialSheet">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h13a1 1 0 0 1 1 1v15H6a1 1 0 0 1-1-1z"/><path d="M5 16a1 1 0 0 1 1-1h13"/><path d="M9 8h6"/></svg>
-          チュートリアルを見る
-        </button>
-      </div>
-
       <div class="timeline-head">
         <h2>小節の並び</h2>
         <span id="barCount"></span>
@@ -1794,10 +1851,10 @@
       <div id="timeline" class="timeline" aria-label="小節の並び"></div>
 
       <div class="song-tools">
-        <button id="addBtn" class="bar-btn" type="button">＋小節を足す</button>
-        <button id="duplicateBtn" class="bar-btn" type="button">この小節を複製</button>
-        <button id="deleteBtn" class="bar-btn" type="button">この小節を削除</button>
-        <button id="undoBtn" class="bar-btn undo-btn" type="button" disabled>元に戻す</button>
+        <button id="addBtn" class="bar-btn" type="button" aria-label="小節を足す" title="小節を足す"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>足す</button>
+        <button id="duplicateBtn" class="bar-btn" type="button" aria-label="この小節を複製" title="この小節を複製"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/></svg>複製</button>
+        <button id="undoBtn" class="bar-btn undo-btn" type="button" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg>元に戻す</button>
+        <button id="deleteBtn" class="bar-btn delete-bar-btn" type="button" aria-label="この小節を削除" title="この小節を削除"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/></svg>削除</button>
       </div>
 
       <div class="track-head" aria-hidden="true">
@@ -1984,7 +2041,7 @@
             <span class="tutorial-number" aria-hidden="true">3</span>
             <div>
               <h3>小節を足す・並べ替える</h3>
-              <p>「＋小節を足す」で増やす。小節カードを長押しして横へずらすと順番が変わる。</p>
+              <p>小節の並びの下の「足す」で増やす。小節カードを長押しして横へずらすと順番が変わる。</p>
             </div>
           </li>
           <li class="tutorial-step">
@@ -2292,9 +2349,18 @@
         var pc = pitchClass(midi);
         return pc === 1 || pc === 3 || pc === 6 || pc === 8 || pc === 10;
       }
+      function pitchOctave(midi) {
+        return Math.floor(midi / 12) - 1;
+      }
       function midiCode(midi) {
         var names = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"];
-        return names[pitchClass(midi)] + (Math.floor(midi / 12) - 1);
+        return names[pitchClass(midi)] + pitchOctave(midi);
+      }
+      // 読み上げ用の名前。CDE表示では「C（C4）」と重ねない
+      function pitchFullName(midi) {
+        return noteNameStyle === "cde"
+          ? midiCode(midi)
+          : pitchName(midi) + "（" + midiCode(midi) + "）";
       }
 
       function trackById(id) {
@@ -3303,6 +3369,7 @@
       var disarmDelete = null;
       var armedDeleteTrackId = null;
       var armedDeleteTimer = null;
+      var openTrackMenuId = null;
 
       /* ---------- 元に戻す ---------- */
       var undoStack = [];
@@ -3404,6 +3471,29 @@
         if (armedDeleteTimer) clearTimeout(armedDeleteTimer);
         armedDeleteTimer = null;
       }
+      // トラックの「…」メニューは1つだけ開く。閉じたら「本当に消す？」も戻す
+      function closeTrackMenu(returnFocus) {
+        if (!openTrackMenuId) return;
+        var refs = trackEls[openTrackMenuId];
+        openTrackMenuId = null;
+        var wasArmed = !!armedDeleteTrackId;
+        resetArmedTrackDelete();
+        if (refs) {
+          refs.menu.hidden = true;
+          refs.menuBtn.setAttribute("aria-expanded", "false");
+          refs.row.classList.remove("menu-open");
+          if (returnFocus) refs.menuBtn.focus({ preventScroll: true });
+        }
+        if (wasArmed) refreshTrackControls();
+      }
+      document.addEventListener("click", function (event) {
+        if (!openTrackMenuId) return;
+        if (event.target.closest && event.target.closest(".track-menu-wrap")) return;
+        closeTrackMenu(false);
+      });
+      document.addEventListener("keydown", function (event) {
+        if (event.key === "Escape" && openTrackMenuId) closeTrackMenu(true);
+      });
       function armTrackDelete(trackId) {
         resetArmedTrackDelete();
         armedDeleteTrackId = trackId;
@@ -3448,7 +3538,37 @@
         nameBtn.addEventListener("click", function () {
           openTimbrePicker(track.id, nameBtn);
         });
-        controls.appendChild(nameBtn);
+        var nameRow = document.createElement("div");
+        nameRow.className = "track-name-row";
+        nameRow.appendChild(nameBtn);
+        var menuWrap = document.createElement("div");
+        menuWrap.className = "track-menu-wrap";
+        var menuBtn = document.createElement("button");
+        menuBtn.type = "button";
+        menuBtn.className = "track-menu-btn";
+        menuBtn.textContent = "…";
+        menuBtn.setAttribute("aria-haspopup", "true");
+        menuBtn.setAttribute("aria-expanded", "false");
+        menuBtn.setAttribute("aria-label", track.name + "のメニュー");
+        menuBtn.title = "メニュー";
+        var menu = document.createElement("div");
+        menu.className = "track-menu";
+        menu.hidden = true;
+        menuBtn.addEventListener("click", function () {
+          if (openTrackMenuId === track.id) {
+            closeTrackMenu(false);
+            return;
+          }
+          closeTrackMenu(false);
+          openTrackMenuId = track.id;
+          menu.hidden = false;
+          menuBtn.setAttribute("aria-expanded", "true");
+          row.classList.add("menu-open");
+        });
+        menuWrap.appendChild(menuBtn);
+        menuWrap.appendChild(menu);
+        nameRow.appendChild(menuWrap);
+        controls.appendChild(nameRow);
 
         var smallControls = document.createElement("div");
         smallControls.className = "track-small-controls";
@@ -3472,7 +3592,7 @@
           '<path d="M4 7h16M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2' +
           'M6.5 7l1 13h9l1-13M10 11v6M14 11v6"/></svg>';
         var deleteLabel = document.createElement("span");
-        deleteLabel.textContent = "消す";
+        deleteLabel.textContent = "トラックを消す";
         deleteBtn.appendChild(deleteLabel);
         deleteBtn.addEventListener("click", function () {
           if (state.tracks.length <= 1) return;
@@ -3483,7 +3603,7 @@
           resetArmedTrackDelete();
           deleteTrack(track.id);
         });
-        smallControls.appendChild(deleteBtn);
+        menu.appendChild(deleteBtn);
         controls.appendChild(smallControls);
 
         var volumeLabel = document.createElement("label");
@@ -3503,7 +3623,7 @@
         });
         volumeLabel.appendChild(volumeText);
         volumeLabel.appendChild(trackVolumeInput);
-        controls.appendChild(volumeLabel);
+        smallControls.appendChild(volumeLabel);
 
         var blocksWrap = document.createElement("div");
         blocksWrap.className = "pattern-blocks";
@@ -3539,6 +3659,8 @@
           nameBtn: nameBtn,
           nameText: nameText,
           muteBtn: muteBtn,
+          menuBtn: menuBtn,
+          menu: menu,
           deleteBtn: deleteBtn,
           deleteLabel: deleteLabel,
           volumeInput: trackVolumeInput,
@@ -3548,6 +3670,7 @@
       }
       function buildTrackList() {
         resetArmedTrackDelete();
+        openTrackMenuId = null;
         trackList.innerHTML = "";
         trackEls = {};
         state.tracks.forEach(function (track) {
@@ -3597,6 +3720,7 @@
           if (!refs) return;
           refs.row.style.setProperty("--track-color", track.color);
           refs.nameText.textContent = track.name;
+          refs.menuBtn.setAttribute("aria-label", track.name + "のメニュー");
           refs.nameBtn.setAttribute("aria-label", track.name + "の音色を変える");
           refs.nameBtn.setAttribute(
             "aria-expanded",
@@ -3613,7 +3737,7 @@
           var lastTrack = state.tracks.length <= 1;
           refs.deleteBtn.classList.toggle("armed", deleteArmed);
           refs.deleteBtn.disabled = lastTrack;
-          refs.deleteLabel.textContent = deleteArmed ? "本当に消す？" : "消す";
+          refs.deleteLabel.textContent = deleteArmed ? "本当に消す？" : "トラックを消す";
           refs.deleteBtn.setAttribute(
             "aria-label",
             deleteArmed
@@ -3624,7 +3748,7 @@
             ? "最後の1本"
             : deleteArmed
               ? "もう一度押すと消える"
-              : "消す";
+              : "トラックを消す";
           refs.volumeInput.value = String(Math.round(track.vol * 100));
           refs.block.letter.textContent = (state.selectedBar + 1) + "小節目";
           refs.block.button.setAttribute(
@@ -4736,6 +4860,7 @@
         });
         dropTrackBus(trackId);
         resetArmedTrackDelete();
+        if (openTrackMenuId === trackId) openTrackMenuId = null;
         var removedRefs = trackEls[trackId];
         if (removedRefs) {
           removedRefs.row.remove();
@@ -5821,15 +5946,23 @@
               var midi = highMidi - row;
               var label = document.createElement("button");
               label.type = "button";
-              label.className = "note-label" + (isBlackKey(midi) ? " black-label" : "");
+              var isCRow = pitchClass(midi) === 0;
+              label.className = "note-label" +
+                (isBlackKey(midi) ? " black-label" : "") +
+                (isCRow ? " c-label" : "");
               label.setAttribute(
                 "aria-label",
-                pitchName(midi) + "（" + midiCode(midi) + "）の音を聞く"
+                pitchFullName(midi) + "の音を聞く"
               );
               var noteName = document.createElement("span");
-              noteName.textContent = pitchName(midi);
+              // ドの行は大きい字に番号を付けて、縮小しても「ド4」が残る
+              noteName.textContent = pitchName(midi) +
+                (isCRow ? pitchOctave(midi) : "");
               var noteCode = document.createElement("small");
-              noteCode.textContent = midiCode(midi);
+              // CDE表示では小さい字は番号だけ（「C」の下に「C4」と重ねない）
+              noteCode.textContent = noteNameStyle === "cde"
+                ? String(pitchOctave(midi))
+                : midiCode(midi);
               label.appendChild(noteName);
               label.appendChild(noteCode);
               var labelWasDragged = guardDragTap(label);
@@ -5896,7 +6029,7 @@
               var midi = highMidi - row;
               var cell = cellState(selectedPatternData(), track,
                 col * cellTicks, cellTicks, midi);
-              var place = pitchName(midi) + "（" + midiCode(midi) + "）、" +
+              var place = pitchFullName(midi) + "、" +
                 currentGridLabel() + "の" + (col + 1) + "つ目、" +
                 (cell.on ? "音あり" : "音なし");
               if (cell.note) {
@@ -6776,12 +6909,12 @@
       // 消す・戻すは、間違えて押しても大丈夫なように2回押し
       function armableButton(id, armedText, action) {
         var button = document.getElementById(id);
-        var original = button.textContent;
+        var original = button.innerHTML;
         var armed = false;
         var timer = null;
         function disarm() {
           armed = false;
-          button.textContent = original;
+          button.innerHTML = original;
           button.classList.remove("armed");
           if (timer) clearTimeout(timer);
           timer = null;

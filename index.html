@@ -1037,13 +1037,13 @@
         flex: 1 0 auto;
         display: grid;
         grid-auto-rows: 1fr;
-        gap: var(--grid-gap, 10px);
+        gap: var(--grid-gap-y, 10px);
         min-height: 0;
         margin-top: 8px;
       }
       .drum-beat-row {
         display: grid;
-        gap: var(--grid-gap, 8px);
+        gap: var(--grid-gap-x, 8px);
       }
       .drum-beat-label {
         position: sticky;
@@ -1098,7 +1098,7 @@
       }
       .piano-roll {
         display: grid;
-        gap: var(--grid-gap, 4px);
+        gap: var(--grid-gap-y, 4px) var(--grid-gap-x, 4px);
         padding: 0 2px 2px;
       }
       /* 拍の番号。縦にスクロールしても上に残り、横の動きには付いてくる */
@@ -1162,8 +1162,8 @@
         content: "";
         position: absolute;
         z-index: -2;
-        top: calc(-1 * var(--grid-gap, 4px));
-        bottom: calc(-1 * var(--grid-gap, 4px));
+        top: calc(-1 * var(--grid-gap-y, 4px));
+        bottom: calc(-1 * var(--grid-gap-y, 4px));
         left: -40px;
         right: 0;
         background: #121826;
@@ -1219,7 +1219,7 @@
         top: 22%;
         bottom: 22%;
         left: 100%;
-        width: var(--grid-gap, 4px);
+        width: var(--grid-gap-x, 4px);
         background: color-mix(in srgb, var(--editor-color) 74%, var(--cell));
         pointer-events: none;
       }
@@ -1998,7 +1998,7 @@
             <span class="tutorial-number" aria-hidden="true">5</span>
             <div>
               <h3>マスの細かさ・大きさ</h3>
-              <p>編集画面の−／＋で置ける細かさ、「3連」で3連符に切り替える。虫めがねや2本指でマスの大きさも変えられる。</p>
+              <p>編集画面の−／＋で置ける細かさ、「3連」で3連符に切り替える。虫めがねでマスの大きさを変えられる。2本指を横に広げると横幅だけ、縦に広げると高さだけ変わる。</p>
             </div>
           </li>
           <li class="tutorial-step">
@@ -4846,10 +4846,13 @@
       gridPill.addEventListener("click", function () {
         setTriplet(!state.grid.triplet);
       });
-      /* ---------- マスの大きさ（見た目だけ。細かさとは別） ---------- */
+      /* ---------- マスの大きさ（見た目だけ。細かさとは別） ----------
+         横幅と高さは別々に持つ。2本指を横に広げたら横幅だけ、
+         縦に広げたら高さだけが変わる。虫めがねは両方一緒に変える */
       var VIEW_SCALE_MIN = 0.4;
       var VIEW_SCALE_MAX = 2.4;
-      var viewScale = 1;
+      var viewScaleX = 1;
+      var viewScaleY = 1;
       var editorGridEl = null;
       var editorGridKind = null; // "drum" か "piano"
       var editorGridCols = 16;
@@ -4857,52 +4860,72 @@
         return Math.min(VIEW_SCALE_MAX, Math.max(VIEW_SCALE_MIN, value));
       }
       function refreshViewButtons() {
-        viewZoomOutBtn.disabled = viewScale <= VIEW_SCALE_MIN + 0.001;
-        viewZoomInBtn.disabled = viewScale >= VIEW_SCALE_MAX - 0.001;
-        var percent = Math.round(viewScale * 100) + "%";
+        viewZoomOutBtn.disabled =
+          viewScaleX <= VIEW_SCALE_MIN + 0.001 &&
+          viewScaleY <= VIEW_SCALE_MIN + 0.001;
+        viewZoomInBtn.disabled =
+          viewScaleX >= VIEW_SCALE_MAX - 0.001 &&
+          viewScaleY >= VIEW_SCALE_MAX - 0.001;
+        var percent = Math.abs(viewScaleX - viewScaleY) < 0.005
+          ? Math.round(viewScaleX * 100) + "%"
+          : "横 " + Math.round(viewScaleX * 100) + "%・縦 " +
+            Math.round(viewScaleY * 100) + "%";
         viewZoomOutBtn.title = "マスを小さくする（今 " + percent + "）";
         viewZoomInBtn.title = "マスを大きくする（今 " + percent + "）";
       }
-      // 今の倍率でマスの大きさを決め直す。置いてある音には触らない
+      // 今の倍率でマスの大きさを決め直す。置いてある音には触らない。
+      // 横の倍率は横幅と横のすき間だけ、縦の倍率は高さと縦のすき間・
+      // 文字の大きさだけを変える。左の札の幅は横の倍率だけで決めるので、
+      // 縦だけ変えても札の幅やマスの横位置は変わらない
       function applyViewScale() {
-        var scale = viewScale;
-        editorBody.style.setProperty("--cell-h", Math.round(46 * scale) + "px");
-        editorBody.style.setProperty("--pad-h", Math.round(76 * scale) + "px");
-        editorBody.style.setProperty("--grid-gap",
-          Math.max(2, Math.round(4 * scale)) + "px");
+        var scaleX = viewScaleX;
+        var scaleY = viewScaleY;
+        var scaleLabel = scaleX;
+        editorBody.style.setProperty("--cell-h", Math.round(46 * scaleY) + "px");
+        editorBody.style.setProperty("--pad-h", Math.round(76 * scaleY) + "px");
+        editorBody.style.setProperty("--grid-gap-x",
+          Math.max(2, Math.round(4 * scaleX)) + "px");
+        editorBody.style.setProperty("--grid-gap-y",
+          Math.max(2, Math.round(4 * scaleY)) + "px");
         editorBody.style.setProperty("--label-font",
-          Math.round(Math.min(15, Math.max(11, 15 * scale))) + "px");
+          Math.round(Math.min(15, Math.max(11, 15 * scaleY))) + "px");
         editorBody.style.setProperty("--pad-font",
-          Math.round(Math.min(20, Math.max(11, 18 * scale))) + "px");
-        editorBody.classList.toggle("compact-view", scale < 0.62);
+          Math.round(Math.min(20, Math.max(11, 18 * scaleY))) + "px");
+        editorBody.classList.toggle("compact-view", scaleY < 0.62);
         if (editorGridEl) {
-          var gap = Math.max(2, Math.round(4 * scale));
+          var gapX = Math.max(2, Math.round(4 * scaleX));
           if (editorGridKind === "piano") {
-            var cellW = Math.round(46 * scale);
-            var labelW = Math.round(72 * Math.min(1, Math.max(0.6, scale)));
+            var cellW = Math.round(46 * scaleX);
+            var labelW = Math.round(72 * Math.min(1, Math.max(0.6, scaleLabel)));
             editorGridEl.style.gridTemplateColumns =
               labelW + "px repeat(" + editorGridCols +
               ", minmax(" + cellW + "px, 1fr))";
             editorGridEl.style.minWidth =
-              (labelW + editorGridCols * (cellW + gap)) + "px";
+              (labelW + editorGridCols * (cellW + gapX)) + "px";
           } else if (editorGridKind === "drum") {
-            var padW = Math.round(44 * scale);
-            var beatLabelW = Math.round(56 * Math.min(1, Math.max(0.72, scale)));
+            var padW = Math.round(44 * scaleX);
+            var beatLabelW = Math.round(56 * Math.min(1, Math.max(0.72, scaleLabel)));
             editorGridEl.querySelectorAll(".drum-beat-row").forEach(function (rowEl) {
               rowEl.style.gridTemplateColumns =
                 beatLabelW + "px repeat(" + editorGridCols +
                 ", minmax(" + padW + "px, 1fr))";
             });
             editorGridEl.style.minWidth =
-              (beatLabelW + editorGridCols * (padW + gap)) + "px";
+              (beatLabelW + editorGridCols * (padW + gapX)) + "px";
           }
         }
         refreshViewButtons();
       }
-      // 中心に見えている場所が、拡大・縮小しても中心に残るようにする
-      function setViewScale(next, focalX, focalY) {
-        var clamped = clampViewScale(next);
-        if (Math.abs(clamped - viewScale) < 0.001) { refreshViewButtons(); return; }
+      // 指の中心に見えている場所が、拡大・縮小しても中心に残るようにする。
+      // 横だけ変えるときは縦の位置を、縦だけ変えるときは横の位置を動かさない
+      function setViewScales(nextX, nextY, focalX, focalY) {
+        var clampedX = clampViewScale(nextX);
+        var clampedY = clampViewScale(nextY);
+        if (Math.abs(clampedX - viewScaleX) < 0.001 &&
+            Math.abs(clampedY - viewScaleY) < 0.001) {
+          refreshViewButtons();
+          return;
+        }
         var rect = editorBody.getBoundingClientRect();
         var fx = focalX == null ? rect.left + rect.width / 2 : focalX;
         var fy = focalY == null ? rect.top + rect.height / 2 : focalY;
@@ -4910,25 +4933,35 @@
           ? (editorBody.scrollLeft + (fx - rect.left)) / editorBody.scrollWidth : 0;
         var ratioY = editorBody.scrollHeight > 0
           ? (editorBody.scrollTop + (fy - rect.top)) / editorBody.scrollHeight : 0;
-        viewScale = clamped;
+        var changedX = Math.abs(clampedX - viewScaleX) >= 0.001;
+        var changedY = Math.abs(clampedY - viewScaleY) >= 0.001;
+        viewScaleX = clampedX;
+        viewScaleY = clampedY;
         applyViewScale();
-        editorBody.scrollLeft = ratioX * editorBody.scrollWidth - (fx - rect.left);
-        editorBody.scrollTop = ratioY * editorBody.scrollHeight - (fy - rect.top);
+        if (changedX) {
+          editorBody.scrollLeft = ratioX * editorBody.scrollWidth - (fx - rect.left);
+        }
+        if (changedY) {
+          editorBody.scrollTop = ratioY * editorBody.scrollHeight - (fy - rect.top);
+        }
       }
+      // 虫めがねと Ctrl＋ホイールは、今までどおり横と縦を一緒に変える
       viewZoomInBtn.addEventListener("click", function () {
-        setViewScale(viewScale * 1.3);
+        setViewScales(viewScaleX * 1.3, viewScaleY * 1.3);
       });
       viewZoomOutBtn.addEventListener("click", function () {
-        setViewScale(viewScale / 1.3);
+        setViewScales(viewScaleX / 1.3, viewScaleY / 1.3);
       });
       editorBody.addEventListener("wheel", function (event) {
         if (!event.ctrlKey && !event.metaKey) return;
         event.preventDefault();
-        setViewScale(viewScale * (event.deltaY < 0 ? 1.12 : 1 / 1.12),
+        var factor = event.deltaY < 0 ? 1.12 : 1 / 1.12;
+        setViewScales(viewScaleX * factor, viewScaleY * factor,
           event.clientX, event.clientY);
       }, { passive: false });
 
       /* 2本指ピンチでマスの大きさ、1本指ドラッグでスクロール。
+         横の開きは横幅だけ、縦の開きは高さだけを変え、斜めなら両方変わる。
          touch-action を止めているので、スクロールはここで動かす */
       var editorPointers = new Map();
       var pinchState = null;
@@ -4939,10 +4972,16 @@
         if (scrollAnimId) cancelAnimationFrame(scrollAnimId);
         scrollAnimId = null;
       }
-      function pointerDistance(a, b) {
-        var dx = a.x - b.x;
-        var dy = a.y - b.y;
-        return Math.sqrt(dx * dx + dy * dy);
+      // 指の開きの変化を、その向きの倍率の変化に変える。
+      // 少しのずれ（8pxまで）は無視するので、横に広げるつもりで
+      // 指が少し縦にずれても高さは変わらない（縦も同じ）。
+      // 最初の開きが小さい向きでは、割り算が跳ねないよう
+      // 80px開いていたものとして数える
+      function pinchAxisRatio(startGap, gap) {
+        var delta = gap - startGap;
+        var moved = Math.abs(delta) - 8;
+        if (moved <= 0) return 1;
+        return 1 + (delta < 0 ? -moved : moved) / Math.max(startGap, 80);
       }
       editorBody.addEventListener("pointerdown", function (event) {
         // スクロールバーをつかんだときは、ブラウザの動きに任せる
@@ -4957,8 +4996,10 @@
           cancelLengthGesture();
           var pts = Array.from(editorPointers.values());
           pinchState = {
-            startDistance: Math.max(pointerDistance(pts[0], pts[1]), 1),
-            startScale: viewScale
+            startGapX: Math.abs(pts[0].x - pts[1].x),
+            startGapY: Math.abs(pts[0].y - pts[1].y),
+            startScaleX: viewScaleX,
+            startScaleY: viewScaleY
           };
           dragState = null;
         } else if (editorPointers.size === 1) {
@@ -4981,9 +5022,11 @@
           var pts = Array.from(editorPointers.values());
           var centerX = (pts[0].x + pts[1].x) / 2;
           var centerY = (pts[0].y + pts[1].y) / 2;
-          setViewScale(
-            pinchState.startScale *
-              pointerDistance(pts[0], pts[1]) / pinchState.startDistance,
+          setViewScales(
+            pinchState.startScaleX * pinchAxisRatio(
+              pinchState.startGapX, Math.abs(pts[0].x - pts[1].x)),
+            pinchState.startScaleY * pinchAxisRatio(
+              pinchState.startGapY, Math.abs(pts[0].y - pts[1].y)),
             centerX, centerY
           );
           return;
@@ -5342,7 +5385,7 @@
             minLen: Math.min(origLen, cellTicks),
             maxLen: Math.max(origLen, maxLen),
             stepPx: Math.min(96, Math.max(18,
-              rect.width + Math.max(2, Math.round(4 * viewScale))))
+              rect.width + Math.max(2, Math.round(4 * viewScaleX))))
           };
           gesture.cancel = function () {
             if (gesture.timer) clearTimeout(gesture.timer);

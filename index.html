@@ -54,6 +54,33 @@
         outline: 3px solid var(--hihat);
         outline-offset: 2px;
       }
+      /* 札やボタンの1行の文字は、行の高さの余白ではなく字そのものの
+         上下で真ん中にそろえる（余白で数えると字が少し上に寄る）。
+         対応していないブラウザでは line-height の分だけ近づく */
+      .settings-btn, .grid-pill, .tutorial-btn, .bar-btn, .bar-drop-label,
+      .track-open, .track-menu-btn, .mute-btn, .track-delete-btn,
+      .add-track-btn, .ghost-btn, .editor-close, .editor-menu-btn,
+      .bar-nav-btn, .bar-nav-label, .menu-item, .editor-delete, .grid-btn,
+      .grid-current, .timbre-chip, .note-name-btn, .tutorial-number,
+      .loop-btn, .beat-head, .note-label, .drum-beat-label, .top-title,
+      .drum-pad, .export-status a {
+        line-height: 1.15;
+        text-box: trim-both cap alphabetic;
+      }
+      /* 中身が文字だけのボタンは、最小の高さが余っても真ん中に置く */
+      .mute-btn, .add-track-btn, .ghost-btn, .editor-close, .bar-nav-btn,
+      .grid-btn, .note-name-btn, .track-menu-btn, .editor-menu-btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+      }
+      /* 「…」の字は点が下に付くので、点そのものを描いて真ん中に置く */
+      .menu-dots {
+        display: block;
+        width: 19px;
+        height: 5px;
+        fill: currentColor;
+      }
 
       /* ---- 上のバー ---- */
       .topbar {
@@ -96,6 +123,7 @@
         background: var(--panel-2);
         display: flex;
         align-items: center;
+        justify-content: center;
         gap: 7px;
         font-size: 14px;
         font-weight: 900;
@@ -128,6 +156,7 @@
         font-size: 20px;
         font-weight: 700;
         font-variant-numeric: tabular-nums;
+        line-height: 1.15;
         appearance: textfield;
         -moz-appearance: textfield;
       }
@@ -151,7 +180,8 @@
         border-radius: 999px;
         background: var(--panel-2);
         display: flex;
-        align-items: baseline;
+        align-items: center;
+        justify-content: center;
         gap: 7px;
         white-space: nowrap;
       }
@@ -236,6 +266,7 @@
         background: var(--panel-2);
         display: inline-flex;
         align-items: center;
+        justify-content: center;
         gap: 6px;
         font-size: 13px;
         font-weight: 900;
@@ -849,7 +880,7 @@
         flex: 1 1 auto;
         min-width: 0;
         display: flex;
-        align-items: baseline;
+        align-items: center;
         gap: 7px;
       }
       .editor-kind {
@@ -865,7 +896,8 @@
         min-width: 0;
         margin: 0;
         font-size: 20px;
-        line-height: 1.2;
+        line-height: 1.15;
+        text-box: trim-both cap alphabetic;
         white-space: nowrap;
         overflow: hidden;
         text-overflow: ellipsis;
@@ -1877,7 +1909,7 @@
           <h2 id="editorTitle" class="editor-title" tabindex="-1">キック</h2>
         </div>
         <div class="editor-menu-wrap">
-          <button id="editorMenuBtn" class="editor-menu-btn" type="button" aria-haspopup="true" aria-expanded="false" aria-controls="editorMenu" aria-label="メニュー" title="メニュー">…</button>
+          <button id="editorMenuBtn" class="editor-menu-btn" type="button" aria-haspopup="true" aria-expanded="false" aria-controls="editorMenu" aria-label="メニュー" title="メニュー"><svg class="menu-dots" viewBox="0 0 19 5" aria-hidden="true"><circle cx="2.5" cy="2.5" r="2.3"/><circle cx="9.5" cy="2.5" r="2.3"/><circle cx="16.5" cy="2.5" r="2.3"/></svg></button>
           <div id="editorMenu" class="editor-menu" hidden>
             <button id="timbreToggle" class="menu-item timbre-toggle" type="button" aria-expanded="false" aria-controls="timbrePanel">
               <span class="dot" aria-hidden="true"></span>
@@ -3546,7 +3578,10 @@
         var menuBtn = document.createElement("button");
         menuBtn.type = "button";
         menuBtn.className = "track-menu-btn";
-        menuBtn.textContent = "…";
+        menuBtn.innerHTML =
+          '<svg class="menu-dots" viewBox="0 0 19 5" aria-hidden="true">' +
+          '<circle cx="2.5" cy="2.5" r="2.3"/><circle cx="9.5" cy="2.5" r="2.3"/>' +
+          '<circle cx="16.5" cy="2.5" r="2.3"/></svg>';
         menuBtn.setAttribute("aria-haspopup", "true");
         menuBtn.setAttribute("aria-expanded", "false");
         menuBtn.setAttribute("aria-label", track.name + "のメニュー");

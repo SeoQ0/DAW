@@ -865,6 +865,7 @@
         z-index: 55;
         display: flex;
         flex-direction: column;
+        overflow: hidden;
         border-top: 4px solid var(--editor-color);
         background: #121826;
         opacity: 0;
@@ -1157,11 +1158,12 @@
         border: 1.5px solid var(--line);
         border-radius: 12px;
         background-color: var(--panel-2);
-        /* 16分の細かい目盛りと、拍ごとの太い目盛り */
+        /* 小節ごとの太い目盛りと、拍ごとの細い目盛り。
+           間隔は曲の長さに合わせてJSで決める */
         background-image:
-          linear-gradient(90deg, rgba(255, 255, 255, 0.22) 1px, transparent 1px),
+          linear-gradient(90deg, rgba(255, 255, 255, 0.28) 1px, transparent 1px),
           linear-gradient(90deg, rgba(255, 255, 255, 0.1) 1px, transparent 1px);
-        background-size: 25% 100%, 6.25% 10px;
+        background-size: 50% 100%, 12.5% 10px;
         background-position: 0 0, 0 100%;
         background-repeat: repeat-x;
         overflow: hidden;
@@ -1183,6 +1185,11 @@
         transform-origin: 0 50%;
         pointer-events: none;
       }
+      .seek-bar-labels {
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+      }
       .seek-beat {
         position: absolute;
         top: 50%;
@@ -1193,6 +1200,30 @@
         font-variant-numeric: tabular-nums;
         pointer-events: none;
       }
+      /* 固定した開始地点の旗。再生位置の白い印とは色と向きで分ける */
+      .seek-start-marker {
+        position: absolute;
+        top: 0;
+        bottom: 0;
+        left: 0;
+        width: 2.5px;
+        background: var(--hihat);
+        box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.35);
+        transform: translateX(-1px);
+        opacity: 0;
+        pointer-events: none;
+      }
+      .seek-start-marker::after {
+        content: "";
+        position: absolute;
+        bottom: 0;
+        left: 50%;
+        transform: translateX(-50%);
+        border: 5px solid transparent;
+        border-bottom: 6px solid var(--hihat);
+        border-top: none;
+      }
+      .seek-start-marker.show { opacity: 1; }
       .seek-marker {
         position: absolute;
         top: 0;
@@ -1237,6 +1268,37 @@
       }
       .editor-playhead.show { opacity: 0.95; }
       .editor-playhead.show.stopped { opacity: 0.55; }
+      /* 固定した開始地点の線と旗。マスの上に出て、横にずらしても
+         その場所に付いてくる（位置はJSで合わせる） */
+      .editor-start-marker {
+        position: absolute;
+        top: 0;
+        left: 0;
+        z-index: 7;
+        width: 2.5px;
+        background: repeating-linear-gradient(
+          to bottom, var(--hihat) 0 7px, transparent 7px 12px);
+        opacity: 0;
+        pointer-events: none;
+      }
+      .editor-start-marker.show { opacity: 0.95; }
+      .editor-start-marker span {
+        position: absolute;
+        top: 6px;
+        left: 5px;
+        padding: 2px 7px;
+        border-radius: 999px;
+        background: var(--hihat);
+        color: #0b1418;
+        font-size: 11px;
+        font-weight: 900;
+        line-height: 1.3;
+        white-space: nowrap;
+      }
+      .editor-start-marker.flip span {
+        left: auto;
+        right: 5px;
+      }
       /* 位置固定のとき、小節のはじめと終わりでも線を決まった場所に
          置けるよう、グリッドの左右に流れる分の空きを作る。
          右の空きは見えない板で作るので、マスの幅は変わらない */
@@ -1268,18 +1330,15 @@
         -webkit-user-select: none;
         user-select: none;
       }
+      /* ドラムも曲全体を横に続ける。上の段が拍・小節の番号、
+         下の段が音のマスで、右へずらすと先の小節まで続く */
       .drum-beats {
         position: relative;
         flex: 1 0 auto;
         display: grid;
-        grid-auto-rows: 1fr;
-        gap: var(--grid-gap-y, 10px);
+        gap: var(--grid-gap-y, 10px) var(--grid-gap-x, 8px);
         min-height: 0;
         margin-top: 8px;
-      }
-      .drum-beat-row {
-        display: grid;
-        gap: var(--grid-gap-x, 8px);
       }
       .drum-beat-label {
         position: sticky;
@@ -1333,11 +1392,34 @@
         color: #11131a;
         box-shadow: inset 0 -4px 0 rgba(0, 0, 0, 0.2), inset 0 2px 0 rgba(255, 255, 255, 0.35);
       }
+      .drum-pad.bar-start {
+        box-shadow: inset 3px 0 0 rgba(255, 255, 255, 0.65);
+      }
+      .drum-pad.on.bar-start {
+        box-shadow: inset 3px 0 0 rgba(17, 19, 26, 0.55),
+          inset 0 -4px 0 rgba(0, 0, 0, 0.2), inset 0 2px 0 rgba(255, 255, 255, 0.35);
+      }
+      .drum-pad small {
+        max-width: 100%;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
       .piano-roll {
         position: relative;
         display: grid;
         gap: var(--grid-gap-y, 4px) var(--grid-gap-x, 4px);
         padding: 0 2px 2px;
+      }
+      /* 小節の境目の薄い線。マスの上、左の札の下に引く */
+      .bar-boundary-line {
+        position: absolute;
+        top: 0;
+        bottom: 0;
+        z-index: 1;
+        width: 1.5px;
+        background: rgba(255, 255, 255, 0.32);
+        pointer-events: none;
       }
       /* 拍の番号。縦にスクロールしても上に残り、横の動きには付いてくる。
          押すとその場所から再生するので、指で押せる高さにする */
@@ -1354,11 +1436,25 @@
         font-size: 12px;
         font-weight: 900;
         font-variant-numeric: tabular-nums;
+        white-space: nowrap;
         cursor: pointer;
       }
       .beat-head.beat-start {
         color: var(--text);
         box-shadow: inset 2px 0 0 var(--editor-color);
+      }
+      /* 小節のはじめは「2小節目」と出して、境目が分かるようにする。
+         マスより字が長いときは、右の空いた札の上にはみ出して読める */
+      .beat-head.bar-start {
+        z-index: 5;
+        justify-self: start;
+        width: max-content;
+        min-width: 100%;
+        padding-right: 8px;
+        border-radius: 0 8px 8px 0;
+        background: #1d2a42;
+        color: var(--text);
+        box-shadow: inset 3px 0 0 var(--editor-color);
       }
       .beat-head-corner {
         left: 0;
@@ -1449,6 +1545,13 @@
       .piano-cell.on {
         background: var(--editor-color);
         box-shadow: inset 0 -3px 0 rgba(0, 0, 0, 0.22), inset 0 2px 0 rgba(255, 255, 255, 0.35);
+      }
+      .piano-cell.bar-start {
+        box-shadow: inset 2.5px 0 0 rgba(255, 255, 255, 0.6);
+      }
+      .piano-cell.on.bar-start {
+        box-shadow: inset 2.5px 0 0 rgba(17, 19, 26, 0.55),
+          inset 0 -3px 0 rgba(0, 0, 0, 0.22), inset 0 2px 0 rgba(255, 255, 255, 0.35);
       }
       /* 長い音は、頭を濃く、続きを少し薄くして、マスの間もつないで見せる */
       .piano-cell.note-body {
@@ -1922,12 +2025,40 @@
       }
       .playback-status {
         margin-left: auto;
+        min-width: 0;
         display: flex;
         align-items: center;
         gap: 12px;
         color: var(--sub);
         font-weight: 900;
         white-space: nowrap;
+      }
+      #playingLabel {
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      /* 再生開始地点を固定するボタン。オンのときは水色になる */
+      .start-fix-btn {
+        flex: 0 0 auto;
+        min-height: 54px;
+        padding: 6px 13px;
+        border: 1.5px solid var(--line);
+        border-radius: 16px;
+        background: var(--panel-2);
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 13px;
+        font-weight: 900;
+        line-height: 1.15;
+        text-box: trim-both cap alphabetic;
+        white-space: nowrap;
+      }
+      .start-fix-btn[aria-pressed="true"] {
+        border-color: var(--hihat);
+        background: var(--hihat);
+        color: #0b1418;
       }
       .beat-dots {
         display: flex;
@@ -2030,6 +2161,8 @@
         .drum-pad { border-radius: 12px; }
         .transport-inner { gap: 8px; padding-inline: 10px; }
         .play-btn { width: 62px; height: 62px; }
+        .start-fix-btn { min-height: 50px; padding-inline: 9px; font-size: 12px; }
+        .transport-btn { min-width: 48px; min-height: 50px; }
         .loop-btn { padding-inline: 10px; }
         .playback-status { font-size: 13px; }
         .beat-dots { display: none; }
@@ -2117,7 +2250,7 @@
         <div id="timbrePanel" class="timbre-panel" hidden>
           <div id="timbreGroups"></div>
         </div>
-        <div class="bar-nav" role="group" aria-label="直す小節">
+        <div class="bar-nav" role="group" aria-label="表示する小節">
           <button id="prevBarBtn" class="bar-nav-btn" type="button" aria-label="前の小節へ"><svg viewBox="0 0 10 18" aria-hidden="true"><path d="M8 2 2 9l6 7"/></svg></button>
           <span id="editorBarLabel" class="bar-nav-label">1小節目</span>
           <button id="nextBarBtn" class="bar-nav-btn" type="button" aria-label="次の小節へ"><svg viewBox="0 0 10 18" aria-hidden="true"><path d="m2 2 6 7-6 7"/></svg></button>
@@ -2139,17 +2272,16 @@
         </div>
       </div>
       <div class="seek-bar">
-        <div id="seekRuler" class="seek-ruler" role="slider" tabindex="0" aria-label="再生位置" aria-valuemin="0" aria-valuemax="384" aria-valuenow="0" title="押した場所から再生する">
+        <div id="seekRuler" class="seek-ruler" role="slider" tabindex="0" aria-label="再生位置" aria-valuemin="0" aria-valuemax="768" aria-valuenow="0" title="押した場所から再生する（数字は小節）">
           <span id="seekFill" class="seek-fill" aria-hidden="true"></span>
-          <span class="seek-beat" style="left:12.5%" aria-hidden="true">1</span>
-          <span class="seek-beat" style="left:37.5%" aria-hidden="true">2</span>
-          <span class="seek-beat" style="left:62.5%" aria-hidden="true">3</span>
-          <span class="seek-beat" style="left:87.5%" aria-hidden="true">4</span>
+          <span id="seekBarLabels" class="seek-bar-labels" aria-hidden="true"></span>
+          <span id="seekStartMarker" class="seek-start-marker" aria-hidden="true"></span>
           <span id="seekMarker" class="seek-marker" aria-hidden="true"></span>
         </div>
-        <button id="fixedPlayheadBtn" class="grid-btn fixed-btn" type="button" aria-pressed="false" title="再生位置の線を決まった場所に固定して、音の方が流れるようにする">位置固定</button>
+        <button id="fixedPlayheadBtn" class="grid-btn fixed-btn" type="button" aria-pressed="false" title="再生位置の線を決まった場所に固定して、マスの方が流れるようにする">位置固定</button>
       </div>
       <div id="editorBody" class="editor-body"></div>
+      <div id="editorStartMarker" class="editor-start-marker" aria-hidden="true"><span>開始</span></div>
       <div id="editorPlayhead" class="editor-playhead" aria-hidden="true"></div>
       <div id="noteLengthBadge" class="note-length-badge" role="status" aria-live="polite" hidden></div>
     </section>
@@ -2278,7 +2410,7 @@
             <span class="tutorial-number" aria-hidden="true">3</span>
             <div>
               <h3>小節を足す・並べ替える</h3>
-              <p>小節の並びの下の「足す」で増やす。小節カードを長押しして横へずらすと順番が変わる。</p>
+              <p>小節の並びの下の「足す」で増やす。小節カードを長押しして横へずらすと順番が変わる。編集画面では小節で分かれていないので、横にずらすとそのまま先の小節まで進んで音を置ける。</p>
             </div>
           </li>
           <li class="tutorial-step">
@@ -2299,7 +2431,7 @@
             <span class="tutorial-number" aria-hidden="true">6</span>
             <div>
               <h3>再生と速さ</h3>
-              <p>下の▶で再生し、■で止める。上の数字がBPMで、押してそのまま打てる。編集画面では、上の再生位置の帯や拍の数字を押すと、そこから再生できる。「位置固定」をオンにすると、再生位置の線が止まったまま音の方が流れる。</p>
+              <p>下の▶で再生し、■で止める。上の数字がBPMで、押してそのまま打てる。編集画面では、上の再生位置の帯（数字は小節）や拍の数字を押すと、そこから再生できる。「位置固定」をオンにすると、再生位置の線が止まったままマスの方が流れる。下の「開始固定」を押すと、その再生の始まりが固定されて、▶を押すたびに水色の旗の場所から始まる。もう一度押すと外れる。</p>
             </div>
           </li>
           <li class="tutorial-step">
@@ -2328,6 +2460,7 @@
             <span></span><span></span><span></span><span></span>
           </div>
         </div>
+        <button id="startFixBtn" class="start-fix-btn" type="button" aria-pressed="false" aria-label="再生開始地点を固定する（オフ）" title="今の再生開始地点を固定する。再生ボタンを押すたびに、そこから始まる">開始固定</button>
       </div>
     </nav>
 
@@ -2360,6 +2493,9 @@
       var NOTE_NAME_KEY = "web-daw-note-names";
       // 再生位置の固定も曲とは別に覚える
       var FIXED_PLAYHEAD_KEY = "web-daw-fixed-playhead";
+      // 固定した再生開始地点も曲の保存には入れず、別に覚える
+      // （曲の保存の形は変えないので、今の曲やプロジェクトはそのまま開ける）
+      var FIXED_START_KEY = "web-daw-fixed-start";
       var TYPES = {
         kick:    { name: "キック",         color: "#ff5a3c", vol: 0.9,  drum: true },
         snare:   { name: "スネア",         color: "#ffb020", vol: 0.85, drum: true },
@@ -3542,8 +3678,11 @@
       var editorBody = document.getElementById("editorBody");
       var seekRuler = document.getElementById("seekRuler");
       var seekFill = document.getElementById("seekFill");
+      var seekBarLabels = document.getElementById("seekBarLabels");
+      var seekStartMarker = document.getElementById("seekStartMarker");
       var seekMarker = document.getElementById("seekMarker");
       var fixedPlayheadBtn = document.getElementById("fixedPlayheadBtn");
+      var editorStartMarkerEl = document.getElementById("editorStartMarker");
       var editorPlayheadEl = document.getElementById("editorPlayhead");
       var noteLengthBadge = document.getElementById("noteLengthBadge");
       var editorCloseBtn = document.getElementById("editorClose");
@@ -3589,6 +3728,7 @@
       var editorBarLabel = document.getElementById("editorBarLabel");
       var restartBtn = document.getElementById("restartBtn");
       var playBtn = document.getElementById("playBtn");
+      var startFixBtn = document.getElementById("startFixBtn");
       var loopBtn = document.getElementById("loopBtn");
       var playingLabel = document.getElementById("playingLabel");
       var exportBtn = document.getElementById("exportBtn");
@@ -3635,7 +3775,11 @@
         undoStack.push({
           label: label,
           fullRestore: !!fullRestore,
-          state: JSON.parse(JSON.stringify(state))
+          state: JSON.parse(JSON.stringify(state)),
+          // 開始地点の固定も一緒に戻せるよう、今の場所を覚えておく
+          fixedStart: typeof fixedStart === "number" ? fixedStart : null,
+          seekGlobal: typeof editorSeekGlobal === "number"
+            ? editorSeekGlobal : 0
         });
         if (undoStack.length > 40) undoStack.shift();
         refreshUndoButtons();
@@ -3689,6 +3833,11 @@
         refreshTrackControls();
         refreshEditorBarNav();
         refreshAddTrackButton();
+        // 開始地点の固定と再生位置も、戻す前の場所に合わせる
+        if ("fixedStart" in entry) setFixedStart(entry.fixedStart);
+        else clampFixedStartAndSeek();
+        editorSeekGlobal = clampGlobalTick(
+          typeof entry.seekGlobal === "number" ? entry.seekGlobal : 0);
         if (editorOpen) {
           if (trackExists(editorTrackId)) {
             lastEditorOpener = trackEls[editorTrackId].nameBtn;
@@ -4160,6 +4309,8 @@
           shownBarCount = state.song.length;
           barCount.textContent = "全" + state.song.length + "小節";
           refreshBarTools();
+          // 編集画面の再生位置の帯も、曲全体の長さに合わせる
+          refreshSeekRulerLabels();
         }
         var selectedCard = barEls[state.selectedBar] || null;
         var playingCard = isPlaying && shownStep >= 0
@@ -4353,13 +4504,12 @@
         timelineHoldUntil = Date.now() + 3000;
       }, { passive: true });
 
-      function selectBar(bar, options) {
+      // 選んでいる小節だけを変える。編集画面は曲全体が横に続いているので、
+      // 小節が変わってもマスは描き直さない（見本と札だけ合わせる）
+      function updateSelectedBar(bar, options) {
         var clamped = Math.min(state.song.length - 1, Math.max(0, bar));
-        var force = !!(options && options.force);
-        if (clamped === state.selectedBar && !force) {
-          if (options && options.scroll) scrollBarIntoView(clamped, true);
-          return;
-        }
+        if (clamped === state.selectedBar &&
+            !(options && options.force)) return false;
         state.selectedBar = clamped;
         if (disarmClear) disarmClear();
         if (disarmDelete) disarmDelete();
@@ -4367,13 +4517,39 @@
         renderAllPreviews();
         refreshTrackControls();
         refreshEditorBarNav();
-        if (editorOpen) renderEditor();
+        // 位置固定で再生中の追従は小節ごとに起きるので、
+        // そのたびに保存せず、止めたときにまとめて保存する
+        if (!(options && options.noSave)) save();
+        return true;
+      }
+      function selectBar(bar, options) {
+        var clamped = Math.min(state.song.length - 1, Math.max(0, bar));
+        var force = !!(options && options.force);
+        if (clamped === state.selectedBar && !force) {
+          if (options && options.scroll) scrollBarIntoView(clamped, true);
+          if (editorOpen && options && options.editorScrollBar) {
+            scrollEditorToCol(clamped * currentDivision());
+          }
+          return;
+        }
+        updateSelectedBar(clamped, { force: force, noSave: true });
+        // 再生位置の印は、小節の中の場所を保ったまま新しい小節へ移す
+        if (!(options && options.keepSeek) &&
+            typeof editorSeekGlobal === "number") {
+          editorSeekGlobal = clamped * TICKS_PER_BAR +
+            (editorSeekGlobal % TICKS_PER_BAR);
+        }
+        if (editorOpen) {
+          if (options && options.editorScrollBar) {
+            renderEditor({ scrollCol: clamped * currentDivision() });
+          } else {
+            renderEditor();
+          }
+        }
         if (editorOpen && fixedPlayhead && !isPlaying) {
           refreshPlayheadDisplay(true);
         }
         if (options && options.scroll) scrollBarIntoView(clamped, true);
-        // 位置固定で再生中の追従は小節ごとに起きるので、
-        // そのたびに保存せず、止めたときにまとめて保存する
         if (!(options && options.noSave)) save();
       }
       function newPatternId() {
@@ -4389,6 +4565,50 @@
           scheduler();
         }
       }
+      // 小節を差し込んだ・消した・動かしたとき、固定した開始地点と
+      // 再生位置の印も、同じ中身の場所について行くようにする
+      function shiftGlobalTickForInsert(globalTick, index) {
+        if (typeof globalTick !== "number") return globalTick;
+        return Math.floor(globalTick / TICKS_PER_BAR) >= index
+          ? globalTick + TICKS_PER_BAR : globalTick;
+      }
+      function shiftGlobalTickForDelete(globalTick, index, newLength) {
+        if (typeof globalTick !== "number") return globalTick;
+        var bar = Math.floor(globalTick / TICKS_PER_BAR);
+        var tick = globalTick % TICKS_PER_BAR;
+        if (bar > index) bar -= 1;
+        else if (bar === index) bar = Math.min(index, newLength - 1);
+        return bar * TICKS_PER_BAR + tick;
+      }
+      function adjustStartMarksForInsert(index) {
+        if (typeof fixedStart === "number") {
+          fixedStart = shiftGlobalTickForInsert(fixedStart, index);
+          persistFixedStart();
+        }
+        if (typeof editorSeekGlobal === "number") {
+          editorSeekGlobal =
+            shiftGlobalTickForInsert(editorSeekGlobal, index);
+        }
+        if (typeof lastStartGlobal === "number") {
+          lastStartGlobal =
+            shiftGlobalTickForInsert(lastStartGlobal, index);
+        }
+      }
+      function adjustStartMarksForDelete(index, newLength) {
+        if (typeof fixedStart === "number") {
+          fixedStart =
+            shiftGlobalTickForDelete(fixedStart, index, newLength);
+          persistFixedStart();
+        }
+        if (typeof editorSeekGlobal === "number") {
+          editorSeekGlobal =
+            shiftGlobalTickForDelete(editorSeekGlobal, index, newLength);
+        }
+        if (typeof lastStartGlobal === "number") {
+          lastStartGlobal =
+            shiftGlobalTickForDelete(lastStartGlobal, index, newLength);
+        }
+      }
       function adjustPlaybackForInsert(index) {
         drawQueue.forEach(function (item) {
           if (typeof item.bar === "number" && item.bar >= index) item.bar += 1;
@@ -4397,6 +4617,7 @@
           playAnchorPrev.bar += 1;
         }
         if (shownBar >= index) shownBar += 1;
+        adjustStartMarksForInsert(index);
         if (!isPlaying || endScheduled) return;
         if (index <= Math.floor(nextGlobalTick / TICKS_PER_BAR)) nextGlobalTick += TICKS_PER_BAR;
       }
@@ -4415,6 +4636,7 @@
         }
         if (shownBar > index) shownBar -= 1;
         else if (shownBar === index) shownBar = Math.min(index, newLength - 1);
+        adjustStartMarksForDelete(index, newLength);
         if (!isPlaying) return;
         if (endScheduled) {
           nextGlobalTick = newLength * TICKS_PER_BAR;
@@ -4488,6 +4710,18 @@
         if (playAnchorPrev) {
           playAnchorPrev.bar = remapBarIndex(playAnchorPrev.bar, from, to);
         }
+        [function () { return fixedStart; },
+         function () { return editorSeekGlobal; },
+         function () { return lastStartGlobal; }].forEach(function (get, i) {
+          var value = get();
+          if (typeof value !== "number") return;
+          var moved = remapBarIndex(
+            Math.floor(value / TICKS_PER_BAR), from, to) * TICKS_PER_BAR +
+            (value % TICKS_PER_BAR);
+          if (i === 0) { fixedStart = moved; persistFixedStart(); }
+          else if (i === 1) editorSeekGlobal = moved;
+          else lastStartGlobal = moved;
+        });
         if (isPlaying) {
           var totalTicks = state.song.length * TICKS_PER_BAR;
           if (nextGlobalTick < totalTicks) {
@@ -5162,9 +5396,104 @@
       } catch (error) {
         // 読めない環境ではオフのまま続ける
       }
-      // 止まっているときの再生の始まり（今の小節の中のtick）。
+      // 止まっているときの再生位置（曲のはじめからの通しのtick）。
       // 再生位置の帯や拍の数字を押すと、ここから再生が始まる
-      var editorSeekTick = 0;
+      var editorSeekGlobal = state.selectedBar * TICKS_PER_BAR;
+      // 固定した再生開始地点（通しのtick）。null なら固定していない。
+      // 固定中は再生ボタンを押すたびにここから始まる。
+      // 曲の保存には入れず、別の場所に覚える
+      var fixedStart = null;
+      try {
+        var savedFixedStart = localStorage.getItem(FIXED_START_KEY);
+        if (savedFixedStart !== null && savedFixedStart !== "") {
+          var parsedFixedStart = Number(savedFixedStart);
+          if (isFinite(parsedFixedStart) && parsedFixedStart >= 0) {
+            fixedStart = Math.min(
+              state.song.length * TICKS_PER_BAR - 1,
+              Math.floor(parsedFixedStart));
+          }
+        }
+      } catch (error) {
+        // 読めない環境では固定なしで続ける
+      }
+      if (fixedStart !== null) editorSeekGlobal = fixedStart;
+      // 直近の再生が始まった場所。「開始固定」を再生中に押したら、
+      // その再生の始まりを固定する
+      var lastStartGlobal = null;
+      function clampGlobalTick(globalTick) {
+        var total = state.song.length * TICKS_PER_BAR;
+        if (typeof globalTick !== "number" || !isFinite(globalTick)) return 0;
+        return Math.min(total - 1, Math.max(0, Math.floor(globalTick)));
+      }
+      // 場所の言い方。「2小節目」「2小節目・3拍目」の形
+      function globalTickText(globalTick) {
+        var bar = Math.floor(globalTick / TICKS_PER_BAR);
+        var tick = globalTick % TICKS_PER_BAR;
+        if (tick === 0) return barLabel(bar);
+        return barLabel(bar) + "・" + (Math.floor(tick / 96) + 1) + "拍目";
+      }
+      function persistFixedStart() {
+        try {
+          if (fixedStart === null) {
+            localStorage.removeItem(FIXED_START_KEY);
+          } else {
+            localStorage.setItem(FIXED_START_KEY, String(fixedStart));
+          }
+        } catch (error) {
+          // 覚えられない環境では、そのまま続ける
+        }
+      }
+      function refreshFixedStartUI() {
+        var on = fixedStart !== null;
+        startFixBtn.setAttribute("aria-pressed", on ? "true" : "false");
+        startFixBtn.setAttribute("aria-label", on
+          ? "再生開始地点は" + globalTickText(fixedStart) +
+            "に固定中。押すと外れる"
+          : "再生開始地点を固定する（オフ）");
+        startFixBtn.title = on
+          ? "開始地点は" + globalTickText(fixedStart) +
+            "に固定中。再生ボタンを押すたびにここから始まる。押すと外れる"
+          : "今の再生開始地点を固定する。再生ボタンを押すたびに、そこから始まる";
+        restartBtn.setAttribute("aria-label", on
+          ? "固定した開始地点（" + globalTickText(fixedStart) + "）へ戻る"
+          : "先頭へ戻る");
+        restartBtn.title = on
+          ? "固定した開始地点へ戻る" : "先頭へ戻る";
+        if (typeof updatePlayButton === "function") updatePlayButton();
+        if (!isPlaying) {
+          playingLabel.textContent = on
+            ? "開始：" + globalTickText(fixedStart) : "停止中";
+        }
+        refreshPlayheadDisplay(false);
+      }
+      function setFixedStart(globalTick, options) {
+        fixedStart = globalTick === null || globalTick === undefined
+          ? null : clampGlobalTick(globalTick);
+        if (!(options && options.persist === false)) persistFixedStart();
+        refreshFixedStartUI();
+      }
+      function clampFixedStartAndSeek() {
+        if (fixedStart !== null) {
+          var clamped = clampGlobalTick(fixedStart);
+          if (clamped !== fixedStart) {
+            fixedStart = clamped;
+            persistFixedStart();
+          }
+        }
+        editorSeekGlobal = clampGlobalTick(editorSeekGlobal);
+        refreshFixedStartUI();
+      }
+      startFixBtn.addEventListener("click", function () {
+        if (fixedStart !== null) {
+          setFixedStart(null);
+          return;
+        }
+        // 再生中ならその再生の始まり、止まっているときは
+        // 再生位置の印の場所を固定する
+        var capture = isPlaying && typeof lastStartGlobal === "number"
+          ? lastStartGlobal : editorSeekGlobal;
+        setFixedStart(capture);
+      });
       // 再生位置の線を置くための、マスの場所の測り値
       var editorPlayGeom = null;
       var editorPlayGeomSource = null;
@@ -5174,6 +5503,19 @@
       var rulerTapGesture = null; // 拍の数字・拍の札を押している途中
       var seekDragGesture = null; // 再生位置の帯を押している途中
       var lastSeekAriaTick = -1;
+      // 編集画面は曲全体を横に続ける。長い曲でも重くならないよう、
+      // マスは見えているあたりの分だけ描き、ずらしたら描き直す
+      var editorDivision = 16;      // 今の細かさ（1小節あたりのマス数）
+      var editorTotalCols = 16;     // 曲全体のマス数
+      var editorWindowStartCol = 0; // 描いてある最初の列（曲全体の列番号）
+      var editorWindowCols = 16;    // 描いてある列の数
+      var editorPitchX = 50;        // マス1つ分の横の進み（すき間込み）
+      var editorLabelW = 72;        // 左の札の幅
+      var editorGridPadLeft = 0;    // グリッド自体の左の余白
+      var editorBodyPadX = 24;      // 編集画面の左右の余白の合計
+      var editorProgrammaticScrollUntil = 0;
+      var selectedSaveTimer = null;
+      var lastEditorScrollLeft = 0;
       var lastEditorLineTop = null;
       var lastEditorLineHeight = null;
       // 長押しして横にずらす、音を置く・長さを変える途中の状態。
@@ -5221,22 +5563,23 @@
         zoomOutBtn.disabled = state.grid.zoom <= ZOOM_MIN;
         refreshSeekRulerAria();
       }
-      // 細かさを変えても、見ていた場所が大きくずれないようにする
+      // 細かさを変えても、見ていた場所が大きくずれないようにする。
+      // 左端に見えている場所（曲の中のtick）を覚えて、そこに戻す
       function changeGrid(mutator) {
-        var ratio = null;
+        var leftTick = null;
         var scrollTop = editorBody.scrollTop;
-        if (editorOpen && editorBody.scrollWidth > 0) {
-          // 左端に見えている場所を、そのまま左端に残す
-          ratio = editorBody.scrollLeft / editorBody.scrollWidth;
+        if (editorOpen) {
+          leftTick = Math.max(0, editorFirstVisibleCol()) *
+            currentCellTicks();
         }
         mutator();
         refreshGridControls();
         if (editorOpen) {
-          renderEditor();
+          renderEditor({
+            scrollCol: leftTick === null ? 0
+              : Math.floor(leftTick / currentCellTicks())
+          });
           editorBody.scrollTop = scrollTop;
-          editorBody.scrollLeft = ratio !== null
-            ? ratio * editorBody.scrollWidth
-            : 0;
           // 位置固定のときは、細かさが変わっても線の場所に戻す
           refreshPlayheadDisplay(fixedPlayhead);
         }
@@ -5290,6 +5633,42 @@
         viewZoomOutBtn.title = "マスを小さくする（今 " + percent + "）";
         viewZoomInBtn.title = "マスを大きくする（今 " + percent + "）";
       }
+      // マスの横幅の決め方。曲全体の列ぶんの幅を先に決めておくので、
+      // 描いていない先の小節まで横にずらせる。曲が短くて画面に収まる
+      // ときは、今までどおりマスが広がって画面いっぱいになる
+      function editorMetrics(kind, totalCols) {
+        var scaleX = viewScaleX;
+        var gapX = Math.max(2, Math.round(4 * scaleX));
+        var labelW = kind === "piano"
+          ? Math.round(72 * Math.min(1, Math.max(0.6, scaleX)))
+          : Math.round(56 * Math.min(1, Math.max(0.72, scaleX)));
+        var baseCellW = Math.round((kind === "piano" ? 46 : 44) * scaleX);
+        var contentW = Math.max(0,
+          (editorBody.clientWidth || window.innerWidth) - editorBodyPadX);
+        var fitCellW = totalCols > 0
+          ? Math.floor((contentW - labelW - totalCols * gapX) / totalCols)
+          : baseCellW;
+        var cellW = Math.max(baseCellW, fitCellW);
+        return {
+          gapX: gapX,
+          labelW: labelW,
+          cellW: cellW,
+          pitchX: cellW + gapX,
+          totalWidth: labelW + totalCols * (cellW + gapX)
+        };
+      }
+      // 左の札のすぐ右に見えている列（曲全体の列番号）
+      function editorFirstVisibleCol() {
+        var gapX = Math.max(2, Math.round(4 * viewScaleX));
+        return Math.floor(
+          (editorBody.scrollLeft - fixedLead - gapX - editorGridPadLeft) /
+          Math.max(1, editorPitchX));
+      }
+      function editorVisibleCols() {
+        return Math.ceil(
+          Math.max(0, editorBody.clientWidth - editorLabelW) /
+          Math.max(1, editorPitchX)) + 2;
+      }
       // 今の倍率でマスの大きさを決め直す。置いてある音には触らない。
       // 横の倍率は横幅と横のすき間だけ、縦の倍率は高さと縦のすき間・
       // 文字の大きさだけを変える。左の札の幅は横の倍率だけで決めるので、
@@ -5297,7 +5676,6 @@
       function applyViewScale() {
         var scaleX = viewScaleX;
         var scaleY = viewScaleY;
-        var scaleLabel = scaleX;
         editorBody.style.setProperty("--cell-h", Math.round(46 * scaleY) + "px");
         editorBody.style.setProperty("--pad-h", Math.round(76 * scaleY) + "px");
         editorBody.style.setProperty("--grid-gap-x",
@@ -5310,26 +5688,27 @@
           Math.round(Math.min(20, Math.max(11, 18 * scaleY))) + "px");
         editorBody.classList.toggle("compact-view", scaleY < 0.62);
         if (editorGridEl) {
-          var gapX = Math.max(2, Math.round(4 * scaleX));
-          if (editorGridKind === "piano") {
-            var cellW = Math.round(46 * scaleX);
-            var labelW = Math.round(72 * Math.min(1, Math.max(0.6, scaleLabel)));
-            editorGridEl.style.gridTemplateColumns =
-              labelW + "px repeat(" + editorGridCols +
-              ", minmax(" + cellW + "px, 1fr))";
-            editorGridEl.style.minWidth =
-              (labelW + editorGridCols * (cellW + gapX)) + "px";
-          } else if (editorGridKind === "drum") {
-            var padW = Math.round(44 * scaleX);
-            var beatLabelW = Math.round(56 * Math.min(1, Math.max(0.72, scaleLabel)));
-            editorGridEl.querySelectorAll(".drum-beat-row").forEach(function (rowEl) {
-              rowEl.style.gridTemplateColumns =
-                beatLabelW + "px repeat(" + editorGridCols +
-                ", minmax(" + padW + "px, 1fr))";
-            });
-            editorGridEl.style.minWidth =
-              (beatLabelW + editorGridCols * (padW + gapX)) + "px";
+          var metrics = editorMetrics(editorGridKind, editorTotalCols);
+          editorPitchX = metrics.pitchX;
+          editorLabelW = metrics.labelW;
+          editorGridEl.style.gridTemplateColumns =
+            metrics.labelW + "px repeat(" + editorTotalCols +
+            ", " + metrics.cellW + "px)";
+          var gridWidth = metrics.totalWidth + editorGridPadLeft * 2;
+          editorGridEl.style.width = gridWidth + "px";
+          editorGridEl.style.minWidth = gridWidth + "px";
+          if (editorGridKind === "drum") {
+            editorGridEl.style.gridTemplateRows =
+              "32px minmax(" + Math.round(76 * scaleY) + "px, 1fr)";
           }
+          // 小節の境目の線も、新しいマスの幅に合わせる
+          editorGridEl.querySelectorAll(".bar-boundary-line")
+            .forEach(function (line) {
+              var col = Number(line.dataset.col);
+              line.style.left = (editorGridPadLeft + metrics.labelW +
+                metrics.gapX + col * metrics.pitchX -
+                Math.ceil(metrics.gapX / 2)) + "px";
+            });
         }
         refreshViewButtons();
         // マスの場所が変わるので、再生位置の線の測り直しもする
@@ -5364,7 +5743,10 @@
           editorBody.scrollTop = ratioY * editorBody.scrollHeight - (fy - rect.top);
         }
         // 位置固定のときは、大きさが変わっても線は決まった場所に残る
-        if (fixedPlayhead && editorOpen) refreshPlayheadDisplay(true);
+        if (editorOpen) refreshPlayheadDisplay(fixedPlayhead);
+        // 小さくして見える範囲が広がったら、描く範囲も広げる
+        // （ピンチの途中は指を離してから）
+        if (!pinchState) checkEditorWindow();
       }
       // 虫めがねと Ctrl＋ホイールは、今までどおり横と縦を一緒に変える
       viewZoomInBtn.addEventListener("click", function () {
@@ -5476,6 +5858,7 @@
           lastPinchEndAt = Date.now();
           // 残った指でそのままスクロールが始まらないよう、置き直しから始める
           dragState = null;
+          checkEditorWindow();
         }
         if (dragState && dragState.id === event.pointerId) {
           var finished = dragState;
@@ -5562,9 +5945,19 @@
         }
         var low = TYPES[track.type].lowMidi;
         var high = TYPES[track.type].highMidi;
-        var midis = notesOf(selectedPatternData(), track.id)
-          .filter(function (note) { return typeof note.midi === "number"; })
-          .map(function (note) { return playableMidi(note, track); });
+        // 曲全体で置いてある音の高さに合わせる
+        var seenPatterns = {};
+        var midis = [];
+        state.song.forEach(function (patternId) {
+          if (seenPatterns[patternId]) return;
+          seenPatterns[patternId] = true;
+          notesOf(state.patterns[patternId], track.id)
+            .forEach(function (note) {
+              if (typeof note.midi === "number") {
+                midis.push(playableMidi(note, track));
+              }
+            });
+        });
         var target = midis.length
           ? Math.round((Math.min.apply(null, midis) + Math.max.apply(null, midis)) / 2)
           : Math.round((low + high) / 2);
@@ -5584,20 +5977,21 @@
         // 位置固定で再生中なら、鳴っている小節を開く
         if (fixedPlayhead && isPlaying && shownBar >= 0 &&
             shownBar !== state.selectedBar) {
-          state.selectedBar = Math.min(state.song.length - 1, shownBar);
-          refreshTimelineState();
-          renderAllPreviews();
+          updateSelectedBar(shownBar, { noSave: true });
+          followBarUnsaved = true;
         }
         refreshTrackControls();
         refreshEditorBarNav();
-        renderEditor();
+        // 選んでいる小節のはじめが見える位置から始める。
+        // そこから右へずらすと、先の小節までそのまま続く
+        renderEditor({ scrollCol: state.selectedBar * currentDivision() });
         // 高さが広いので、置いてある音（無ければ真ん中）が見える位置から始める
         centerEditorOnNotes();
         if (fixedPlayhead) {
           // 線が決まった場所に来る位置から始める
           refreshPlayheadDisplay(true);
+          checkEditorWindow();
         } else {
-          editorBody.scrollLeft = 0;
           refreshPlayheadDisplay(false);
         }
         editor.classList.add("open");
@@ -5626,6 +6020,12 @@
         cancelLengthGesture();
         rulerTapGesture = null;
         editorOpen = false;
+        // 横にずらして選んだ小節の保存が残っていたら、ここで済ませる
+        if (selectedSaveTimer) {
+          clearTimeout(selectedSaveTimer);
+          selectedSaveTimer = null;
+          save();
+        }
         refreshPlayheadDisplay(false);
         closeEditorMenu();
         editor.setAttribute("aria-hidden", "true");
@@ -5685,16 +6085,59 @@
           return wasDragged;
         };
       }
-      function renderEditor() {
+      // 編集画面を描く。曲全体が横に続いていて、右へずらすと
+      // 先の小節までそのまま進める。小節の境目は線と「2小節目」の
+      // 札で示す。長い曲でも重くならないよう、マスは見えている
+      // あたりの分だけ描き、ずらしたら描き直す（checkEditorWindow）
+      function renderEditor(options) {
+        options = options || {};
         cancelLengthGesture();
         gridTapGesture = null;
         var track = trackById(editorTrackId);
         var division = currentDivision();
         var cellTicks = currentCellTicks();
+        var totalCols = division * state.song.length;
+        var kind = isDrumType(track.type) ? "drum" : "piano";
         // 描き直しても、見ていた場所（高さ・時間）がずれないようにする。
         // 位置固定の空きの分は除いて覚え、描き直したあとに戻す
         var keepScrollTop = editorBody.scrollTop;
         var keepScrollLeft = editorBody.scrollLeft - fixedLead;
+        var wasGridFocused = !!editorGridEl &&
+          document.activeElement === editorGridEl;
+        try {
+          var bodyStyle = getComputedStyle(editorBody);
+          var padX = parseFloat(bodyStyle.paddingLeft) +
+            parseFloat(bodyStyle.paddingRight);
+          if (isFinite(padX) && padX > 0) editorBodyPadX = padX;
+        } catch (error) {}
+        editorDivision = division;
+        editorTotalCols = totalCols;
+        editorGridPadLeft = kind === "piano" ? 2 : 0;
+        var metrics = editorMetrics(kind, totalCols);
+        var visibleCols = Math.ceil(
+          Math.max(0, editorBody.clientWidth - metrics.labelW) /
+          metrics.pitchX) + 2;
+        // 描く列の上限。ピアノは37行あるので列を絞り、ドラムは1行なので広く取る
+        var capCols = kind === "piano" ? 224 : 1024;
+        var windowCols = Math.min(totalCols, capCols,
+          Math.max(visibleCols * 3, Math.min(capCols, division * 2)));
+        var scrollCol = typeof options.scrollCol === "number"
+          ? Math.min(totalCols - 1, Math.max(0, Math.floor(options.scrollCol)))
+          : null;
+        var centerCol = scrollCol !== null
+          ? scrollCol + visibleCols / 2
+          : Math.floor((keepScrollLeft - metrics.gapX - editorGridPadLeft) /
+              metrics.pitchX) + visibleCols / 2;
+        var windowStart = Math.round(centerCol - windowCols / 2);
+        if (windowCols >= division) {
+          windowStart = Math.floor(windowStart / division) * division;
+        }
+        windowStart = Math.min(Math.max(0, windowStart),
+          Math.max(0, totalCols - windowCols));
+        editorWindowStartCol = windowStart;
+        editorWindowCols = windowCols;
+        var windowEnd = windowStart + windowCols;
+
         resetEditorDelete();
         editorDeleteBtn.style.display = state.tracks.length <= 1 ? "none" : "";
         editor.style.setProperty("--editor-color", track.color);
@@ -5708,15 +6151,17 @@
         editorNowCol = -2;
         editorStepEls = [];
         editorNoteLabelEls = {};
-        for (var i = 0; i < division; i++) editorStepEls.push([]);
+        for (var i = 0; i < windowCols; i++) editorStepEls.push([]);
 
         var rowCellsByMidi = {}; // 高さ → その行のマス（長い音を描き直す用）
-        var drumPadEls = [];
+        var drumPadItems = [];
         // グリッド全体の読み上げ表示を、今の場所に合わせて直す
         var refreshGridAriaLabel = function () {};
+        function barOfCol(col) { return Math.floor(col / division); }
+        function tickOfCol(col) { return (col % division) * cellTicks; }
         // マスは見た目だけ。押す場所の検知はグリッド全体で座標から行う
-        function paintCell(element, tick, midi) {
-          var cell = cellState(selectedPatternData(), track, tick, cellTicks, midi);
+        function paintCell(element, bar, tick, midi) {
+          var cell = cellState(patternForBar(bar), track, tick, cellTicks, midi);
           element.classList.toggle("on", cell.on);
           element.classList.toggle("off-grid", cell.offGrid);
           element.classList.toggle("note-start", !!cell.start);
@@ -5728,27 +6173,40 @@
                cell.note === lengthGesture.note));
           return cell.on;
         }
-        function repaintRow(midi) {
+        // 同じ中身の小節がほかの場所にもあるときは、そちらも一緒に直す
+        function repaintRowPattern(midi, patternId) {
           (rowCellsByMidi[midi] || []).forEach(function (item) {
-            paintCell(item.element, item.tick, midi);
+            if (item.patternId === patternId) {
+              paintCell(item.element, item.bar, item.tick, midi);
+            }
+          });
+        }
+        function repaintDrumPatternTick(patternId, tick) {
+          drumPadItems.forEach(function (item) {
+            if (item.patternId === patternId && item.tick === tick) {
+              paintCell(item.element, item.bar, item.tick);
+            }
           });
         }
         function onCellTap(hit) {
           pushUndo("音の付け外し");
-          var nowOn = toggleNote(
-            selectedPatternData(), track, hit.tick, cellTicks, hit.midi);
+          var pattern = patternForBar(hit.bar);
+          var nowOn = toggleNote(pattern, track, hit.tick, cellTicks, hit.midi);
           // 長い音を消したときは、続きのマスも消えるよう行ごと描き直す
-          if (isDrumType(track.type)) paintCell(hit.element, hit.tick);
-          else repaintRow(hit.midi);
+          if (isDrumType(track.type)) {
+            repaintDrumPatternTick(hit.patternId, hit.tick);
+          } else {
+            repaintRowPattern(hit.midi, hit.patternId);
+          }
           refreshGridAriaLabel();
+          updateSelectedBar(hit.bar, { noSave: true });
           renderTrackPreview(track.id);
-          updateBarPreview(state.selectedBar);
+          updateBarPreview(hit.bar);
           save();
           if (nowOn) {
             if (isDrumType(track.type)) previewDrum(track);
             else {
-              var placed = noteAtCell(
-                selectedPatternData(), track, hit.tick, cellTicks, hit.midi);
+              var placed = noteAtCell(pattern, track, hit.tick, cellTicks, hit.midi);
               previewNote(hit.midi, track,
                 placed ? noteLengthTicks(placed) : cellTicks);
             }
@@ -5774,25 +6232,23 @@
             gesture.note.lenTicks = gesture.origLen;
           }
           removeGestureUndo(gesture);
-          repaintRow(gesture.midi);
+          repaintRowPattern(gesture.midi, gesture.patternId);
           refreshGridAriaLabel();
           renderTrackPreview(track.id);
-          updateBarPreview(state.selectedBar);
+          updateBarPreview(gesture.bar);
         }
         // 置いた音を長押しして横にずらすと長さが変わる。
         // 音がない場所でも、長押しが効いた時点でそこに音を置き、
         // そのまま右にずらすと長く、左に戻すと短くなる。
         // すぐに動かしたらスクロール、2本指になったらピンチに譲る。
-        // 短く押して離したら、今までどおり置く・消す
+        // 短く押して離したら、今までどおり置く・消す。
+        // 長さは小節の終わりまで（保存の形は今まで通り）
         function startLengthGesture(gridEl, hit, event) {
           if (lengthGesture) { cancelLengthGesture(); return; }
-          var pattern = selectedPatternData();
+          var pattern = patternForBar(hit.bar);
           var tick = hit.tick;
           var midi = hit.midi;
           var note = noteAtCell(pattern, track, tick, cellTicks, midi);
-          // 空き場所では、長押しが効くまでは音を置かない。
-          // 置くときの長さは1マス分で、上限は小節の終わりか
-          // 同じ高さの次の音の手前まで
           var origLen = note ? noteLengthTicks(note) : cellTicks;
           var maxLen;
           if (note) {
@@ -5813,6 +6269,8 @@
             id: event.pointerId,
             gridEl: gridEl,
             pattern: pattern,
+            patternId: hit.patternId,
+            bar: hit.bar,
             note: note,
             created: false,
             tick: tick,
@@ -5839,8 +6297,6 @@
             gesture.active = true;
             dragState = null; // スクロールを止める
             if (!gesture.note) {
-              // 空き場所から始めたときは、ここで音を置く。
-              // 元に戻す用の記録は、置く前に取る
               pushUndo("音を置いたこと");
               gesture.undoEntry = undoStack[undoStack.length - 1];
               if (!pattern.notes) pattern.notes = {};
@@ -5853,15 +6309,16 @@
               gesture.changed = true;
               list.push(gesture.note);
               sortNotes(list);
+              updateSelectedBar(gesture.bar, { noSave: true });
               renderTrackPreview(track.id);
-              updateBarPreview(state.selectedBar);
+              updateBarPreview(gesture.bar);
             }
             showNoteLengthBadge("長さ " +
               noteLengthText(noteLengthTicks(gesture.note), cellTicks) +
               (gesture.created
                 ? " ・ 右にずらすと長くなる"
                 : " ・ 横にずらして変える"));
-            repaintRow(midi);
+            repaintRowPattern(midi, gesture.patternId);
             try {
               if (navigator.vibrate) navigator.vibrate(12);
             } catch (error) {}
@@ -5874,7 +6331,6 @@
             var dx = event.clientX - gesture.startX;
             var dy = event.clientY - gesture.startY;
             if (dx * dx + dy * dy > 144) {
-              // 長押しになる前に動いたら、スクロールのつもりとして譲る
               clearTimeout(gesture.timer);
               lengthGesture = null;
             }
@@ -5892,16 +6348,13 @@
               gesture.undoEntry = undoStack[undoStack.length - 1];
             }
             gesture.note.lenTicks = nextLen;
-            // 空き場所から置いた音は、1マス分に戻しても置いたことになる
             gesture.changed = gesture.created ||
               nextLen !== gesture.origLen;
-            repaintRow(gesture.midi);
+            repaintRowPattern(gesture.midi, gesture.patternId);
             showNoteLengthBadge("長さ " + noteLengthText(nextLen, cellTicks));
             renderTrackPreview(track.id);
           }
         }
-        // 長押しが効いていたら true。短いタップなら false を返して、
-        // 呼び出し側で置く・消すを行う
         function finishLengthGesture(event, cancelled) {
           var gesture = lengthGesture;
           if (!gesture || gesture.id !== event.pointerId) return false;
@@ -5914,11 +6367,12 @@
             return true;
           }
           if (!wasActive) return false;
-          repaintRow(gesture.midi);
+          repaintRowPattern(gesture.midi, gesture.patternId);
           refreshGridAriaLabel();
           if (gesture.changed) {
+            updateSelectedBar(gesture.bar, { noSave: true });
             renderTrackPreview(track.id);
-            updateBarPreview(state.selectedBar);
+            updateBarPreview(gesture.bar);
             save();
             previewNote(gesture.midi, track, gesture.note.lenTicks);
           } else {
@@ -5928,7 +6382,7 @@
         }
         // キーボードでも長さを変えられるようにする（Shift＋左右）
         function shiftNoteLength(hit, direction, repeat) {
-          var pattern = selectedPatternData();
+          var pattern = patternForBar(hit.bar);
           var note = noteAtCell(pattern, track, hit.tick, cellTicks, hit.midi);
           if (!note) return false;
           var origLen = noteLengthTicks(note);
@@ -5940,9 +6394,10 @@
           if (nextLen === origLen) return false;
           if (!repeat) pushUndo("音の長さを変えたこと");
           note.lenTicks = nextLen;
-          repaintRow(hit.midi);
+          repaintRowPattern(hit.midi, hit.patternId);
+          updateSelectedBar(hit.bar, { noSave: true });
           renderTrackPreview(track.id);
-          updateBarPreview(state.selectedBar);
+          updateBarPreview(hit.bar);
           save();
           showNoteLengthBadge("長さ " + noteLengthText(nextLen, cellTicks));
           setTimeout(function () {
@@ -5951,8 +6406,14 @@
           if (!repeat) previewNote(hit.midi, track, nextLen);
           return true;
         }
+        // 描いていない列までキーボードで進んだら、そこを描き直す
+        function showCol(col) {
+          if (col >= windowStart && col < windowEnd) return false;
+          renderEditor({ scrollCol: col, refocusGrid: true });
+          return true;
+        }
         // マスごとの押せる要素は置かず、グリッド全体で指の位置を受け取り、
-        // 座標から「どの場所・どの高さか」を計算して音を置く・消す。
+        // 座標から「どの小節のどの場所・どの高さか」を計算して音を置く・消す。
         // スクロールとピンチは editorBody 側の今までの仕組みに任せる
         function attachGridInput(gridEl, config) {
           gridEl.tabIndex = 0;
@@ -5964,7 +6425,9 @@
           editorBody.appendChild(live);
           if (editorCursor.trackId !== track.id) {
             editorCursor = {
-              trackId: track.id, col: 0, row: config.defaultRow || 0
+              trackId: track.id,
+              col: config.defaultCol || 0,
+              row: config.defaultRow || 0
             };
           }
           function clampCursor(value, max) {
@@ -5997,7 +6460,13 @@
             if (announceIt) announce();
           }
           function ensureCursorVisible() {
-            if (!cursorEl) return;
+            if (!cursorEl) {
+              // 描いていない列なら、そこを描き直して終わる
+              // （新しいグリッド側でカーソルが見える位置に来る）
+              if (config.showCol && config.showCol(cursorCol)) return;
+              paintCursor();
+              if (!cursorEl) return;
+            }
             var bodyRect = editorBody.getBoundingClientRect();
             var rect = cursorEl.getBoundingClientRect();
             var labelW = config.labelWidth ? config.labelWidth() : 0;
@@ -6018,13 +6487,13 @@
           gridEl.addEventListener("focus", function () {
             if (lastInputWasKeyboard) {
               gridEl.classList.add("keyboard-mode");
+              if (!cursorEl && config.showCol) config.showCol(cursorCol);
             }
           });
           gridEl.addEventListener("pointerdown", function (event) {
             gridEl.classList.remove("keyboard-mode");
             lastInputWasKeyboard = false;
             if (event.button && event.button > 0) return;
-            // 2本目以降の指はピンチ用。今のタップ・長押しはやめる
             if (pinchState || editorPointers.size > 0) {
               gridTapGesture = null;
               rulerTapGesture = null;
@@ -6033,7 +6502,7 @@
             }
             var hit = config.hitTest(event);
             if (!hit) {
-              // 拍の数字や拍の札を押したら、離したときにそこから再生する。
+              // 拍・小節の札を押したら、離したときにそこから再生する。
               // 動かしたらスクロールのつもりとして取り消す
               var rulerTick = config.rulerTickAt
                 ? config.rulerTickAt(event) : null;
@@ -6075,7 +6544,7 @@
               var rdy = event.clientY - rulerTap.startY;
               if (!cancelled && rdx * rdx + rdy * rdy < 64 &&
                   !pinchState && Date.now() - lastPinchEndAt >= 350) {
-                playFromTick(state.selectedBar, rulerTap.tick);
+                playFromGlobalTick(rulerTap.tick);
               }
               return;
             }
@@ -6089,7 +6558,6 @@
             if (cancelled || !tap || lengthHandled) return;
             var dx = event.clientX - tap.startX;
             var dy = event.clientY - tap.startY;
-            // 動かしたらスクロールのつもりとして、置く・消すはしない
             if (dx * dx + dy * dy >= 64) return;
             if (pinchState || Date.now() - lastPinchEndAt < 350) return;
             onCellTap(tap.hit);
@@ -6116,7 +6584,8 @@
               return;
             }
             if (key.indexOf("Arrow") === 0 ||
-                key === "Home" || key === "End") {
+                key === "Home" || key === "End" ||
+                key === "PageUp" || key === "PageDown") {
               event.preventDefault();
               var next = config.moveCursor(key, cursorCol, cursorRow);
               setCursor(next[0], next[1], true);
@@ -6124,11 +6593,10 @@
               return;
             }
             if (event.shiftKey && key === "Enter") {
-              // Shift＋Enterで、選んでいる場所から再生する
               event.preventDefault();
               if (event.repeat) return;
-              playFromTick(state.selectedBar,
-                config.hitAt(cursorCol, cursorRow).tick);
+              playFromGlobalTick(
+                config.hitAt(cursorCol, cursorRow).globalTick);
               return;
             }
             if (key === "Enter" || key === " " || key === "Spacebar") {
@@ -6145,9 +6613,10 @@
           });
         }
         // 指の位置から列と行を計算する。マスの間のすき間や、
-        // 左の名前・上の拍番号の場所では何もしない
+        // 左の名前・上の拍番号の場所では何もしない。
+        // 列は曲全体の列番号で返す
         function hitFromPoint(event, firstEl, nextColEl, nextRowEl,
-                              cols, rows, hitAt) {
+                              colOffset, cols, rows, hitAt) {
           if (!firstEl) return null;
           var rect = firstEl.getBoundingClientRect();
           var pitchX = nextColEl
@@ -6159,158 +6628,205 @@
           if (pitchX <= 0 || pitchY <= 0) return null;
           var offsetX = event.clientX - rect.left;
           var offsetY = event.clientY - rect.top;
-          var col = Math.floor(offsetX / pitchX);
+          var localCol = Math.floor(offsetX / pitchX);
           var row = Math.floor(offsetY / pitchY);
+          var col = colOffset + localCol;
           if (col < 0 || col >= cols || row < 0 || row >= rows) return null;
-          if (offsetX - col * pitchX > rect.width) return null;
+          if (offsetX - localCol * pitchX > rect.width) return null;
           if (offsetY - row * pitchY > rect.height) return null;
           return hitAt(col, row);
         }
+        // 上の段の拍・小節の札。小節のはじめには「2小節目」と出す。
+        // 札を押すと、その場所から再生する
+        function buildBeatHeads(gridEl) {
+          var corner = document.createElement("span");
+          corner.className = "beat-head beat-head-corner";
+          corner.setAttribute("aria-hidden", "true");
+          corner.dataset.col = "-1";
+          corner.title = "押すと曲のはじめから再生する";
+          corner.textContent = "拍";
+          corner.style.gridColumn = "1";
+          corner.style.gridRow = "1";
+          gridEl.appendChild(corner);
+          for (var col = windowStart; col < windowEnd; col++) {
+            var bar = barOfCol(col);
+            var tick = tickOfCol(col);
+            var beatIndex = Math.floor(tick / 96);
+            var head = document.createElement("span");
+            head.setAttribute("aria-hidden", "true");
+            head.dataset.col = String(col);
+            head.style.gridColumn = String(col + 2);
+            head.style.gridRow = "1";
+            if (tick === 0) {
+              head.className = "beat-head beat-start bar-start";
+              head.textContent = barLabel(bar);
+              head.title = "押すと" + barLabel(bar) + "から再生する";
+            } else if (tick % 96 === 0) {
+              head.className = "beat-head beat-start";
+              head.textContent = String(beatIndex + 1);
+              head.title = "押すと" + barLabel(bar) + "・" +
+                (beatIndex + 1) + "拍目から再生する";
+            } else if ((beatIndex + 1) * 96 < tick + cellTicks) {
+              // 拍の境目がマスの中にある粗さ（6分など）では、そのマスに番号を出す
+              head.className = "beat-head beat-start";
+              head.textContent = String(beatIndex + 2);
+              head.title = "押すとここから再生する";
+            } else {
+              head.className = "beat-head";
+              head.title = "押すとここから再生する";
+            }
+            gridEl.appendChild(head);
+          }
+        }
+        function buildBoundaryLines(gridEl) {
+          var firstBar = Math.ceil(windowStart / division);
+          var lastBar = Math.floor((windowEnd - 1) / division);
+          for (var bar = Math.max(1, firstBar); bar <= lastBar; bar++) {
+            var line = document.createElement("div");
+            line.className = "bar-boundary-line";
+            line.setAttribute("aria-hidden", "true");
+            line.dataset.col = String(bar * division);
+            gridEl.appendChild(line);
+          }
+        }
+        function rulerTickFromEvent(event) {
+          var head = event.target.closest &&
+            event.target.closest(".beat-head");
+          if (!head) return null;
+          var col = Number(head.dataset.col);
+          return col < 0 ? 0 : col * cellTicks;
+        }
+        function placeText(col) {
+          var bar = barOfCol(col);
+          var tick = tickOfCol(col);
+          return barLabel(bar) + "、" + (Math.floor(tick / 96) + 1) +
+            "拍目、" + currentGridLabel() + "の" +
+            ((col % division) + 1) + "つ目";
+        }
 
         if (isDrumType(track.type)) {
-          // 拍ごとに1行。拡大するほど1拍の中のマスが増えて、横に広がる
-          var perBeat = division / 4;
-          var rows = perBeat >= 1 ? 4 : 2;
-          var perRow = division / rows;
+          // ドラムも1行で曲全体を横に続ける。上の段が拍・小節の札
           var beats = document.createElement("div");
           beats.className = "drum-beats";
-          var drumRowEls = [];
-          for (var rowIndex = 0; rowIndex < rows; rowIndex++) {
-            (function (rowIndex) {
-              var rowEl = document.createElement("div");
-              rowEl.className = "drum-beat-row";
-              drumRowEls[rowIndex] = rowEl;
-              var beatLabel = document.createElement("span");
-              beatLabel.className = "drum-beat-label";
-              beatLabel.dataset.row = String(rowIndex);
-              beatLabel.title = "押すとここから再生する";
-              beatLabel.textContent = perBeat >= 1
-                ? (rowIndex + 1) + "拍目"
-                : (rowIndex * 2 + 1) + "・" + (rowIndex * 2 + 2) + "拍目";
-              rowEl.appendChild(beatLabel);
-              for (var col = 0; col < perRow; col++) {
-                (function (col) {
-                  var cellIndex = rowIndex * perRow + col;
-                  var tick = cellIndex * cellTicks;
-                  var pad = document.createElement("div");
-                  pad.className = "drum-pad" + (col === 0 ? " beat" : "");
-                  pad.setAttribute("aria-hidden", "true");
-                  var number = document.createElement("span");
-                  number.textContent = String(col + 1);
-                  var small = document.createElement("small");
-                  small.textContent = col === 0 ? beatLabel.textContent : "";
-                  pad.appendChild(number);
-                  pad.appendChild(small);
-                  paintCell(pad, tick);
-                  drumPadEls[cellIndex] = pad;
-                  editorStepEls[cellIndex].push(pad);
-                  rowEl.appendChild(pad);
-                })(col);
-              }
-              beats.appendChild(rowEl);
-            })(rowIndex);
+          buildBeatHeads(beats);
+          var drumLabel = document.createElement("button");
+          drumLabel.type = "button";
+          drumLabel.className = "drum-beat-label";
+          drumLabel.textContent = track.name;
+          drumLabel.title = "音を聞く";
+          drumLabel.setAttribute("aria-label", track.name + "の音を聞く");
+          drumLabel.style.gridColumn = "1";
+          drumLabel.style.gridRow = "2";
+          var drumLabelWasDragged = guardDragTap(drumLabel);
+          drumLabel.addEventListener("click", function () {
+            if (drumLabelWasDragged()) return;
+            previewDrum(track);
+          });
+          beats.appendChild(drumLabel);
+          for (var dCol = windowStart; dCol < windowEnd; dCol++) {
+            (function (col) {
+              var bar = barOfCol(col);
+              var tick = tickOfCol(col);
+              var pad = document.createElement("div");
+              pad.className = "drum-pad" +
+                (tick % 96 === 0 ? " beat" : "") +
+                (tick === 0 ? " bar-start" : "");
+              pad.setAttribute("aria-hidden", "true");
+              pad.style.gridColumn = String(col + 2);
+              pad.style.gridRow = "2";
+              var number = document.createElement("span");
+              number.textContent = String((col % division) + 1);
+              var small = document.createElement("small");
+              small.textContent = tick === 0 ? barLabel(bar)
+                : tick % 96 === 0
+                  ? (Math.floor(tick / 96) + 1) + "拍目" : "";
+              pad.appendChild(number);
+              pad.appendChild(small);
+              paintCell(pad, bar, tick);
+              drumPadItems.push({
+                element: pad, col: col, bar: bar, tick: tick,
+                patternId: state.song[bar]
+              });
+              editorStepEls[col - windowStart].push(pad);
+              beats.appendChild(pad);
+            })(dCol);
           }
+          buildBoundaryLines(beats);
           editorBody.appendChild(beats);
           editorGridEl = beats;
           editorGridKind = "drum";
-          editorGridCols = perRow;
+          editorGridCols = totalCols;
           editorPlayGeomSource = {
             kind: "drum",
-            firstEl: drumPadEls[0],
-            secondEl: perRow > 1 ? drumPadEls[1] : null,
-            perRow: perRow,
-            division: division,
-            rowEls: drumRowEls
+            firstEl: drumPadItems.length ? drumPadItems[0].element : null,
+            secondEl: drumPadItems.length > 1
+              ? drumPadItems[1].element : null
           };
           var drumHitAt = function (col, row) {
-            var cellIndex = row * perRow + col;
+            var bar = barOfCol(col);
+            var tick = tickOfCol(col);
+            var item = drumPadItems[col - windowStart];
             return {
-              col: col, row: row,
-              tick: cellIndex * cellTicks,
-              element: drumPadEls[cellIndex]
+              col: col, row: row, bar: bar, tick: tick,
+              globalTick: bar * TICKS_PER_BAR + tick,
+              patternId: state.song[bar],
+              element: item && item.col === col ? item.element : null
             };
           };
           attachGridInput(beats, {
-            cols: perRow,
-            rows: rows,
+            cols: totalCols,
+            rows: 1,
             defaultRow: 0,
+            defaultCol: state.selectedBar * division,
+            showCol: showCol,
             elementAt: function (col, row) {
-              return drumPadEls[row * perRow + col];
+              var item = drumPadItems[col - windowStart];
+              return item && item.col === col ? item.element : null;
             },
             hitAt: drumHitAt,
             hitTest: function (event) {
               if (event.target.closest &&
-                  event.target.closest(".drum-beat-label")) return null;
+                  event.target.closest(".drum-beat-label, .beat-head")) {
+                return null;
+              }
               return hitFromPoint(event,
-                drumPadEls[0],
-                perRow > 1 ? drumPadEls[1] : null,
-                rows > 1 ? drumPadEls[perRow] : null,
-                perRow, rows, drumHitAt);
+                drumPadItems.length ? drumPadItems[0].element : null,
+                drumPadItems.length > 1 ? drumPadItems[1].element : null,
+                null, windowStart, totalCols, 1, drumHitAt);
             },
-            rulerTickAt: function (event) {
-              var label = event.target.closest &&
-                event.target.closest(".drum-beat-label");
-              if (!label) return null;
-              return Number(label.dataset.row) * perRow * cellTicks;
-            },
+            rulerTickAt: rulerTickFromEvent,
             describe: function (col, row, short) {
-              var cellIndex = row * perRow + col;
-              var cell = cellState(selectedPatternData(), track,
-                cellIndex * cellTicks, cellTicks);
-              var place = currentGridLabel() + "の" + (cellIndex + 1) +
-                "つ目、" + (cell.on ? "音あり" : "音なし");
+              var bar = barOfCol(col);
+              var cell = cellState(patternForBar(bar), track,
+                tickOfCol(col), cellTicks);
+              var place = placeText(col) + "、" +
+                (cell.on ? "音あり" : "音なし");
               return short ? place
-                : track.name + "のマス。矢印キーで場所を選び、" +
-                  "Enterかスペースで音を置く・消す。" +
+                : track.name + "のマス。横にずらすと先の小節まで続く。" +
+                  "矢印キーで場所を選び、Enterかスペースで音を置く・消す。" +
                   "ShiftとEnterでここから再生する。今は" + place;
             },
             moveCursor: function (key, col, row) {
-              var cellIndex = row * perRow + col;
-              if (key === "ArrowLeft") cellIndex -= 1;
-              else if (key === "ArrowRight") cellIndex += 1;
-              else if (key === "ArrowUp") cellIndex -= perRow;
-              else if (key === "ArrowDown") cellIndex += perRow;
-              else if (key === "Home") cellIndex = 0;
-              else if (key === "End") cellIndex = division - 1;
-              cellIndex = Math.min(division - 1, Math.max(0, cellIndex));
-              return [cellIndex % perRow, Math.floor(cellIndex / perRow)];
+              var perBeat = Math.max(1, Math.round(division / 4));
+              if (key === "ArrowLeft") col -= 1;
+              else if (key === "ArrowRight") col += 1;
+              else if (key === "ArrowUp") col -= perBeat;
+              else if (key === "ArrowDown") col += perBeat;
+              else if (key === "PageUp") col -= division;
+              else if (key === "PageDown") col += division;
+              else if (key === "Home") col = 0;
+              else if (key === "End") col = totalCols - 1;
+              return [col, row];
             },
             labelWidth: function () {
-              var label = beats.querySelector(".drum-beat-label");
-              return label ? label.getBoundingClientRect().width + 8 : 0;
-            }
+              return drumLabel.getBoundingClientRect().width + 8;
+            },
+            headHeight: function () { return 40; }
           });
         } else {
           var pianoRoll = document.createElement("div");
           pianoRoll.className = "piano-roll";
-          // 拍の番号の行。64分でも横スクロールしながら今の拍が分かる。
-          // 縦スクロールでは上に張り付く（.beat-head の sticky）
-          var beatCorner = document.createElement("span");
-          beatCorner.className = "beat-head beat-head-corner";
-          beatCorner.setAttribute("aria-hidden", "true");
-          beatCorner.dataset.col = "-1";
-          beatCorner.title = "押すと小節のはじめから再生する";
-          beatCorner.textContent = "拍";
-          pianoRoll.appendChild(beatCorner);
-          for (var beatCol = 0; beatCol < division; beatCol++) {
-            var beatTick = beatCol * cellTicks;
-            var beatIndex = Math.floor(beatTick / 96);
-            var beatHead = document.createElement("span");
-            beatHead.setAttribute("aria-hidden", "true");
-            beatHead.dataset.col = String(beatCol);
-            beatHead.title = "押すとここから再生する";
-            if (beatTick % 96 === 0) {
-              beatHead.className = "beat-head beat-start";
-              beatHead.textContent = String(beatIndex + 1);
-            } else if ((beatIndex + 1) * 96 < beatTick + cellTicks) {
-              // 拍の境目がマスの中にある粗さ（6分など）では、そのマスに番号を出す
-              beatHead.className = "beat-head beat-start";
-              beatHead.textContent = String(beatIndex + 2);
-            } else {
-              beatHead.className = "beat-head";
-            }
-            pianoRoll.appendChild(beatHead);
-          }
+          buildBeatHeads(pianoRoll);
           // 高いドから低いドまで3オクターブ分。縦にずらして全体を見る
           var highMidi = TYPES[track.type].highMidi;
           var rowCount = highMidi - TYPES[track.type].lowMidi + 1;
@@ -6327,12 +6843,12 @@
                 "aria-label",
                 pitchFullName(midi) + "の音を聞く"
               );
+              label.style.gridColumn = "1";
+              label.style.gridRow = String(row + 2);
               var noteName = document.createElement("span");
-              // ドの行は大きい字に番号を付けて、縮小しても「ド4」が残る
               noteName.textContent = pitchName(midi) +
                 (isCRow ? pitchOctave(midi) : "");
               var noteCode = document.createElement("small");
-              // CDE表示では小さい字は番号だけ（「C」の下に「C4」と重ねない）
               noteCode.textContent = noteNameStyle === "cde"
                 ? String(pitchOctave(midi))
                 : midiCode(midi);
@@ -6347,52 +6863,67 @@
               editorNoteLabelEls[midi] = label;
               rowCellsByMidi[midi] = [];
 
-              for (var col = 0; col < division; col++) {
+              for (var col = windowStart; col < windowEnd; col++) {
                 (function (col) {
-                  var tick = col * cellTicks;
+                  var bar = barOfCol(col);
+                  var tick = tickOfCol(col);
                   var cell = document.createElement("div");
                   cell.className = "piano-cell" +
                     (tick % 96 === 0 ? " beat-start" : "") +
+                    (tick === 0 ? " bar-start" : "") +
                     (isBlackKey(midi) ? " black-row-cell" : "") +
                     (pitchClass(midi) === 0 ? " c-row-cell" : "");
                   cell.setAttribute("aria-hidden", "true");
-                  paintCell(cell, tick, midi);
-                  rowCellsByMidi[midi].push({ element: cell, tick: tick });
-                  editorStepEls[col].push(cell);
+                  cell.style.gridColumn = String(col + 2);
+                  cell.style.gridRow = String(row + 2);
+                  paintCell(cell, bar, tick, midi);
+                  rowCellsByMidi[midi].push({
+                    element: cell, col: col, bar: bar, tick: tick,
+                    patternId: state.song[bar]
+                  });
+                  editorStepEls[col - windowStart].push(cell);
                   pianoRoll.appendChild(cell);
                 })(col);
               }
             })(row);
           }
+          buildBoundaryLines(pianoRoll);
           editorBody.appendChild(pianoRoll);
           editorGridEl = pianoRoll;
           editorGridKind = "piano";
-          editorGridCols = division;
+          editorGridCols = totalCols;
           editorPlayGeomSource = {
             kind: "piano",
-            firstEl: rowCellsByMidi[highMidi][0].element,
-            secondEl: division > 1
-              ? rowCellsByMidi[highMidi][1].element : null,
-            perRow: division,
-            division: division,
-            rowEls: null
+            firstEl: rowCellsByMidi[highMidi].length
+              ? rowCellsByMidi[highMidi][0].element : null,
+            secondEl: rowCellsByMidi[highMidi].length > 1
+              ? rowCellsByMidi[highMidi][1].element : null
           };
           var pianoHitAt = function (col, row) {
             var midi = highMidi - row;
+            var bar = barOfCol(col);
+            var tick = tickOfCol(col);
+            var items = rowCellsByMidi[midi] || [];
+            var item = items[col - windowStart];
             return {
-              col: col, row: row,
-              tick: col * cellTicks,
+              col: col, row: row, bar: bar, tick: tick,
+              globalTick: bar * TICKS_PER_BAR + tick,
+              patternId: state.song[bar],
               midi: midi,
-              element: rowCellsByMidi[midi][col].element
+              element: item && item.col === col ? item.element : null
             };
           };
           attachGridInput(pianoRoll, {
-            cols: division,
+            cols: totalCols,
             rows: rowCount,
             defaultRow: Math.min(rowCount - 1,
               Math.max(0, highMidi - 60)),
+            defaultCol: state.selectedBar * division,
+            showCol: showCol,
             elementAt: function (col, row) {
-              return rowCellsByMidi[highMidi - row][col].element;
+              var items = rowCellsByMidi[highMidi - row] || [];
+              var item = items[col - windowStart];
+              return item && item.col === col ? item.element : null;
             },
             hitAt: pianoHitAt,
             hitTest: function (event) {
@@ -6401,26 +6932,22 @@
                 return null;
               }
               return hitFromPoint(event,
-                rowCellsByMidi[highMidi][0].element,
-                division > 1 ? rowCellsByMidi[highMidi][1].element : null,
-                rowCount > 1
+                rowCellsByMidi[highMidi].length
+                  ? rowCellsByMidi[highMidi][0].element : null,
+                rowCellsByMidi[highMidi].length > 1
+                  ? rowCellsByMidi[highMidi][1].element : null,
+                rowCount > 1 && rowCellsByMidi[highMidi - 1].length
                   ? rowCellsByMidi[highMidi - 1][0].element : null,
-                division, rowCount, pianoHitAt);
+                windowStart, totalCols, rowCount, pianoHitAt);
             },
-            rulerTickAt: function (event) {
-              var head = event.target.closest &&
-                event.target.closest(".beat-head");
-              if (!head) return null;
-              var col = Number(head.dataset.col);
-              return col < 0 ? 0 : col * cellTicks;
-            },
+            rulerTickAt: rulerTickFromEvent,
             describe: function (col, row, short) {
               var midi = highMidi - row;
-              var cell = cellState(selectedPatternData(), track,
-                col * cellTicks, cellTicks, midi);
-              var place = pitchFullName(midi) + "、" +
-                currentGridLabel() + "の" + (col + 1) + "つ目、" +
-                (cell.on ? "音あり" : "音なし");
+              var bar = barOfCol(col);
+              var cell = cellState(patternForBar(bar), track,
+                tickOfCol(col), cellTicks, midi);
+              var place = pitchFullName(midi) + "、" + placeText(col) +
+                "、" + (cell.on ? "音あり" : "音なし");
               if (cell.note) {
                 place += "。長さは" +
                   noteLengthText(noteLengthTicks(cell.note), cellTicks);
@@ -6429,8 +6956,8 @@
                 place += "。このマスの中に細かい場所の音がある";
               }
               return short ? place
-                : track.name + "のマス。矢印キーで場所を選び、" +
-                  "Enterかスペースで音を置く・消す。" +
+                : track.name + "のマス。横にずらすと先の小節まで続く。" +
+                  "矢印キーで場所を選び、Enterかスペースで音を置く・消す。" +
                   "Shiftと左右で音の長さを変え、Pキーで高さを聞ける。" +
                   "ShiftとEnterでここから再生する。今は" + place;
             },
@@ -6439,8 +6966,10 @@
               else if (key === "ArrowRight") col += 1;
               else if (key === "ArrowUp") row -= 1;
               else if (key === "ArrowDown") row += 1;
+              else if (key === "PageUp") col -= division;
+              else if (key === "PageDown") col += division;
               else if (key === "Home") col = 0;
-              else if (key === "End") col = division - 1;
+              else if (key === "End") col = totalCols - 1;
               return [col, row];
             },
             labelWidth: function () {
@@ -6459,23 +6988,82 @@
         scrollSpacer.setAttribute("aria-hidden", "true");
         editorBody.appendChild(scrollSpacer);
         applyViewScale();
+        editorProgrammaticScrollUntil = Date.now() + 80;
         editorBody.scrollTop = keepScrollTop;
-        editorBody.scrollLeft = keepScrollLeft + fixedLead;
+        if (scrollCol !== null) {
+          editorBody.scrollLeft = scrollCol * editorPitchX + fixedLead +
+            metrics.gapX + editorGridPadLeft;
+        } else {
+          editorBody.scrollLeft = keepScrollLeft + fixedLead;
+        }
+        lastEditorScrollLeft = editorBody.scrollLeft;
         refreshEditorStep();
+        refreshPlayheadDisplay(false);
+        if ((wasGridFocused || options.refocusGrid) && editorGridEl) {
+          try {
+            editorGridEl.focus({ preventScroll: true });
+          } catch (error) {
+            editorGridEl.focus();
+          }
+          if (lastInputWasKeyboard) {
+            editorGridEl.classList.add("keyboard-mode");
+          }
+        }
+      }
+      // 横にずらして、描いていない範囲が見えてきたら描き直す。
+      // 見えている場所はそのまま保つ
+      function checkEditorWindow() {
+        if (!editorOpen || !editorGridEl || pinchState ||
+            (lengthGesture && lengthGesture.active)) return;
+        var firstCol = editorFirstVisibleCol();
+        var lastCol = firstCol + editorVisibleCols();
+        var buffer = Math.max(editorDivision,
+          Math.floor(editorVisibleCols() / 2));
+        var needLeft = firstCol < editorWindowStartCol + buffer &&
+          editorWindowStartCol > 0;
+        var needRight = lastCol >
+            editorWindowStartCol + editorWindowCols - buffer &&
+          editorWindowStartCol + editorWindowCols < editorTotalCols;
+        if (needLeft || needRight) renderEditor();
+      }
+      // 指定した列が左の札のすぐ右に来るようずらす
+      function scrollEditorToCol(col, options) {
+        if (!editorOpen) return;
+        col = Math.min(editorTotalCols - 1, Math.max(0, Math.floor(col)));
+        if (options && options.onlyIfOutside) {
+          var firstCol = editorFirstVisibleCol();
+          if (col >= firstCol && col < firstCol + editorVisibleCols() - 1) {
+            return;
+          }
+        }
+        if (col < editorWindowStartCol ||
+            col >= editorWindowStartCol + editorWindowCols) {
+          renderEditor({ scrollCol: col });
+          return;
+        }
+        var gapX = Math.max(2, Math.round(4 * viewScaleX));
+        editorProgrammaticScrollUntil = Date.now() + 80;
+        editorBody.scrollLeft = col * editorPitchX + fixedLead +
+          gapX + editorGridPadLeft;
+        lastEditorScrollLeft = editorBody.scrollLeft;
         refreshPlayheadDisplay(false);
       }
       function refreshEditorStep() {
-        var nowCol = editorOpen && shownTick >= 0 && shownBar === state.selectedBar
-          ? Math.floor(shownTick / currentCellTicks()) : -1;
+        var nowCol = editorOpen && shownTick >= 0 && shownBar >= 0
+          ? shownBar * editorDivision +
+            Math.floor(shownTick / currentCellTicks())
+          : -1;
         if (nowCol === editorNowCol) return;
-        if (editorStepEls[editorNowCol]) {
-          editorStepEls[editorNowCol].forEach(function (element) {
+        var prevEls = editorStepEls[editorNowCol - editorWindowStartCol];
+        if (prevEls) {
+          prevEls.forEach(function (element) {
             element.classList.remove("now");
           });
         }
         editorNowCol = nowCol;
-        if (editorStepEls[nowCol]) {
-          editorStepEls[nowCol].forEach(function (element) {
+        var nowEls = editorStepEls[nowCol - editorWindowStartCol];
+        if (nowEls) {
+          nowEls.forEach(function (element) {
             element.classList.add("now");
           });
         }
@@ -6484,7 +7072,8 @@
       /* ---------- 再生位置の線と、どこからでも再生 ---------- */
       // マスの場所を、編集画面の中身の座標で測る。
       // 拡大の途中の見た目（transform）に引っ張られないよう、
-      // 画面上の位置ではなく置き場所（offset）で数える
+      // 画面上の位置ではなく置き場所（offset）で数える。
+      // 描いてある最初のマスから、曲のはじめの場所を逆算する
       function contentOffset(element) {
         var x = 0;
         var y = 0;
@@ -6505,16 +7094,21 @@
           return;
         }
         var gapX = Math.max(2, Math.round(4 * viewScaleX));
-        var first = contentOffset(source.firstEl);
-        var pitchX = 0;
-        if (source.secondEl && document.contains(source.secondEl)) {
-          pitchX = contentOffset(source.secondEl).x - first.x;
+        function measureOrigin() {
+          var first = contentOffset(source.firstEl);
+          var pitchX = 0;
+          if (source.secondEl && document.contains(source.secondEl)) {
+            pitchX = contentOffset(source.secondEl).x - first.x;
+          }
+          if (!pitchX || pitchX <= 0) pitchX = editorPitchX;
+          return {
+            originX: first.x - editorWindowStartCol * pitchX,
+            pitchX: pitchX
+          };
         }
-        if (!pitchX || pitchX <= 0) {
-          pitchX = source.firstEl.offsetWidth + gapX;
-        }
+        var measured = measureOrigin();
         var bodyWidth = editorBody.clientWidth;
-        var baseOriginX = first.x - fixedLead;
+        var baseOriginX = measured.originX - fixedLead;
         if (fixedPlayhead) {
           // 線は左の札より少し右、画面の3分の1あたりに固定する
           fixedX = Math.round(Math.min(
@@ -6532,173 +7126,176 @@
           editorBody.classList.toggle("fixed-playhead", fixedPlayhead);
           // 空きが増えた・減った分だけずらして、見えている場所を保つ
           editorBody.scrollLeft += delta;
+          lastEditorScrollLeft = editorBody.scrollLeft;
         } else {
           editorBody.classList.toggle("fixed-playhead", fixedPlayhead);
         }
-        // 空きを付け外ししたあとの置き場所で測り直す
-        first = contentOffset(source.firstEl);
-        if (source.secondEl && document.contains(source.secondEl)) {
-          pitchX = contentOffset(source.secondEl).x - first.x;
-        }
-        if (!pitchX || pitchX <= 0) {
-          pitchX = source.firstEl.offsetWidth + gapX;
-        }
-        var rows = null;
-        if (source.rowEls) {
-          rows = source.rowEls.map(function (rowEl) {
-            return {
-              top: contentOffset(rowEl).y,
-              height: rowEl.offsetHeight
-            };
-          });
-        }
+        measured = measureOrigin();
         editorPlayGeom = {
           kind: source.kind,
-          originX: first.x,
-          pitchX: pitchX,
-          labelRightX: first.x - gapX,
-          perRow: source.perRow,
-          division: source.division,
-          rows: rows
+          originX: measured.originX,
+          pitchX: measured.pitchX,
+          labelRightX: measured.originX - gapX
         };
         if (fixedPlayhead && fixedX !== null) {
-          // 小節の終わりでも線を決まった場所に置けるよう、
+          // 曲の終わりでも線を決まった場所に置けるよう、
           // グリッドの右に流れる分の空きを板で作る
-          var endX = first.x + source.perRow * pitchX;
+          var endX = measured.originX + editorTotalCols * measured.pitchX;
           editorBody.style.setProperty("--fixed-spacer",
             Math.round(endX + bodyWidth - fixedX + 32) + "px");
         }
       }
-      // 小節の中の位置（tick、小数もあり）から、線を置く場所を求める。
-      // ドラムは拍の行の中だけに線を出す
-      function editorLinePoint(tickFrac) {
+      // 曲の中の位置（通しのtick、小数もあり）から、線を置く場所を求める
+      function editorLineX(globalTickFrac) {
         var geom = editorPlayGeom;
         if (!geom) return null;
-        var colFrac = tickFrac / (TICKS_PER_BAR / geom.division);
-        if (geom.kind === "drum" && geom.rows && geom.rows.length) {
-          var row = Math.min(geom.rows.length - 1,
-            Math.max(0, Math.floor(colFrac / geom.perRow)));
-          var colInRow = colFrac - row * geom.perRow;
-          return {
-            x: geom.originX + colInRow * geom.pitchX,
-            top: geom.rows[row].top,
-            height: geom.rows[row].height
-          };
-        }
-        return {
-          x: geom.originX + colFrac * geom.pitchX,
-          top: null,
-          height: null
-        };
+        return geom.originX +
+          (globalTickFrac / currentCellTicks()) * geom.pitchX;
       }
       // 今、線と帯に出す位置。再生中は音の時計に合わせた細かい位置、
-      // 止まっているときは次に再生を始める場所
+      // 止まっているときは再生位置の印の場所
       function displayPlayPosition() {
         if (isPlaying) {
           var pos = currentPlayPosition();
-          if (pos) {
-            return { bar: pos.bar, tickFrac: pos.tickFrac, playing: true };
-          }
+          if (pos) return pos;
           return {
             bar: shownBar,
             tickFrac: Math.max(0, shownTick),
+            globalTickFrac: Math.max(0, shownBar) * TICKS_PER_BAR +
+              Math.max(0, shownTick),
             playing: true
           };
         }
         return {
-          bar: state.selectedBar,
-          tickFrac: editorSeekTick,
+          bar: Math.floor(editorSeekGlobal / TICKS_PER_BAR),
+          tickFrac: editorSeekGlobal % TICKS_PER_BAR,
+          globalTickFrac: editorSeekGlobal,
           playing: false
         };
       }
+      // 再生位置の帯の小節番号と目盛りを、曲全体の長さに合わせる
+      function refreshSeekRulerLabels() {
+        var bars = state.song.length;
+        seekRuler.style.backgroundSize =
+          (100 / bars) + "% 100%, " + (100 / (bars * 4)) + "% 10px";
+        seekBarLabels.innerHTML = "";
+        var width = seekRuler.clientWidth || 320;
+        var maxLabels = Math.max(1, Math.floor(width / 34));
+        var step = Math.max(1, Math.ceil(bars / maxLabels));
+        for (var bar = 0; bar < bars; bar += step) {
+          var label = document.createElement("span");
+          label.className = "seek-beat";
+          label.style.left = ((bar + 0.5) / bars * 100) + "%";
+          label.textContent = String(bar + 1);
+          seekBarLabels.appendChild(label);
+        }
+        refreshSeekRulerAria();
+      }
       function refreshSeekRulerAria() {
-        var tick = isPlaying && shownBar === state.selectedBar && shownTick >= 0
-          ? shownTick : editorSeekTick;
-        tick = Math.min(TICKS_PER_BAR - 1, Math.max(0, Math.round(tick)));
-        seekRuler.setAttribute("aria-valuenow", String(tick));
+        var total = state.song.length * TICKS_PER_BAR;
+        var globalTick = isPlaying && shownBar >= 0 && shownTick >= 0
+          ? shownBar * TICKS_PER_BAR + shownTick
+          : editorSeekGlobal;
+        globalTick = Math.min(total - 1, Math.max(0, Math.round(globalTick)));
+        var bar = Math.floor(globalTick / TICKS_PER_BAR);
+        var tick = globalTick % TICKS_PER_BAR;
+        seekRuler.setAttribute("aria-valuemax", String(total));
+        seekRuler.setAttribute("aria-valuenow", String(globalTick));
         seekRuler.setAttribute("aria-valuetext",
-          barLabel(state.selectedBar) + "、" +
-          (Math.floor(tick / 96) + 1) + "拍目、" +
+          barLabel(bar) + "、" + (Math.floor(tick / 96) + 1) + "拍目、" +
           currentGridLabel() + "の" +
-          (Math.floor(tick / currentCellTicks()) + 1) + "つ目から再生");
+          (Math.floor(tick / currentCellTicks()) + 1) + "つ目から再生" +
+          (fixedStart !== null
+            ? "。開始地点は" + globalTickText(fixedStart) + "に固定中"
+            : ""));
+      }
+      // 線1本を今の場所に合わせる。左の札に隠れる場所と画面の外では出さない
+      function positionEditorLine(element, globalTickFrac) {
+        var x = editorLineX(globalTickFrac);
+        if (x === null) {
+          element.classList.remove("show");
+          return;
+        }
+        var visualX = x - editorBody.scrollLeft;
+        // 左の札の右端（画面上の位置）。小節のはじめに合わせたとき
+        // 線がちょうど札の右端に来るので、そこでは出るようにする
+        var labelRightVisual = editorBodyPadX / 2 + editorLabelW +
+          Math.max(0, fixedLead - editorBody.scrollLeft);
+        if (visualX < labelRightVisual - 1 ||
+            visualX > editorBody.clientWidth) {
+          element.classList.remove("show");
+          return;
+        }
+        var topPx = Math.round(editorBody.offsetTop);
+        var heightPx = Math.round(editorBody.clientHeight);
+        if (topPx !== lastEditorLineTop) {
+          lastEditorLineTop = topPx;
+          editorPlayheadEl.style.top = topPx + "px";
+          editorStartMarkerEl.style.top = topPx + "px";
+        }
+        if (heightPx !== lastEditorLineHeight) {
+          lastEditorLineHeight = heightPx;
+          editorPlayheadEl.style.height = heightPx + "px";
+          editorStartMarkerEl.style.height = heightPx + "px";
+        }
+        element.style.transform =
+          "translateX(" + (editorBody.offsetLeft + visualX - 1) + "px)";
+        element.classList.add("show");
+        if (element === editorStartMarkerEl) {
+          element.classList.toggle("flip",
+            visualX > editorBody.clientWidth - 72);
+        }
       }
       // 線と帯を今の位置に合わせる。align のときは、位置固定の
       // 決まった場所に線が来るようマスの方をずらす
       function refreshPlayheadDisplay(align) {
         if (!seekRulerWidth) seekRulerWidth = seekRuler.clientWidth;
+        var total = state.song.length * TICKS_PER_BAR;
         var pos = displayPlayPosition();
-        var onSelected = pos.bar === state.selectedBar;
-        seekRuler.classList.toggle("no-marker", !onSelected);
-        if (onSelected && !seekDragGesture) {
-          var ratio = Math.min(1, Math.max(0, pos.tickFrac / TICKS_PER_BAR));
+        if (!seekDragGesture) {
+          var ratio = Math.min(1, Math.max(0, pos.globalTickFrac / total));
           seekMarker.style.transform =
             "translateX(" + (ratio * seekRulerWidth - 1) + "px)";
           seekFill.style.transform = "scaleX(" + ratio + ")";
-          var ariaTick = Math.round(pos.tickFrac);
+          var ariaTick = Math.round(pos.globalTickFrac);
           if (ariaTick !== lastSeekAriaTick) {
             lastSeekAriaTick = ariaTick;
             refreshSeekRulerAria();
           }
         }
-        if (!editorOpen || !editorPlayGeom || !onSelected) {
-          editorPlayheadEl.classList.remove("show");
-          return;
+        // 固定した開始地点の旗は、再生位置とは別に出す
+        if (fixedStart !== null) {
+          seekStartMarker.style.transform = "translateX(" +
+            (fixedStart / total * seekRulerWidth - 1) + "px)";
+          seekStartMarker.classList.add("show");
+        } else {
+          seekStartMarker.classList.remove("show");
         }
-        var point = editorLinePoint(pos.tickFrac);
-        if (!point) {
+        if (!editorOpen || !editorPlayGeom) {
           editorPlayheadEl.classList.remove("show");
+          editorStartMarkerEl.classList.remove("show");
           return;
         }
         if (align && fixedPlayhead && fixedX !== null) {
-          editorBody.scrollLeft = point.x - fixedX;
-        }
-        var visualX = point.x - editorBody.scrollLeft;
-        // 左の札に隠れる場所と、画面の外では線を出さない
-        var labelRightVisual = editorPlayGeom.labelRightX -
-          Math.min(editorBody.scrollLeft, fixedLead);
-        if (visualX < labelRightVisual - 1 ||
-            visualX > editorBody.clientWidth) {
-          editorPlayheadEl.classList.remove("show");
-          return;
-        }
-        var topRel;
-        var height;
-        if (point.top === null) {
-          topRel = 0;
-          height = editorBody.clientHeight;
-        } else {
-          topRel = point.top - editorBody.scrollTop;
-          height = point.height;
-          if (topRel + height < 0 || topRel > editorBody.clientHeight) {
-            editorPlayheadEl.classList.remove("show");
-            return;
+          var lineX = editorLineX(pos.globalTickFrac);
+          if (lineX !== null) {
+            editorBody.scrollLeft = lineX - fixedX;
+            lastEditorScrollLeft = editorBody.scrollLeft;
           }
-          if (topRel < 0) {
-            height += topRel;
-            topRel = 0;
-          }
-          height = Math.min(height, editorBody.clientHeight - topRel);
         }
-        var topPx = Math.round(editorBody.offsetTop + topRel);
-        var heightPx = Math.round(height);
-        if (topPx !== lastEditorLineTop) {
-          lastEditorLineTop = topPx;
-          editorPlayheadEl.style.top = topPx + "px";
-        }
-        if (heightPx !== lastEditorLineHeight) {
-          lastEditorLineHeight = heightPx;
-          editorPlayheadEl.style.height = heightPx + "px";
-        }
-        editorPlayheadEl.style.transform =
-          "translateX(" + (editorBody.offsetLeft + visualX - 1) + "px)";
-        editorPlayheadEl.classList.add("show");
+        positionEditorLine(editorPlayheadEl, pos.globalTickFrac);
         editorPlayheadEl.classList.toggle("stopped", !pos.playing);
+        if (fixedStart !== null) {
+          positionEditorLine(editorStartMarkerEl, fixedStart);
+        } else {
+          editorStartMarkerEl.classList.remove("show");
+        }
       }
       function refreshFixedButton() {
         fixedPlayheadBtn.setAttribute(
           "aria-pressed", fixedPlayhead ? "true" : "false");
         fixedPlayheadBtn.setAttribute("aria-label",
-          "再生位置を固定する（" + (fixedPlayhead ? "オン" : "オフ") + "）");
+          "再生位置の線を固定する（" + (fixedPlayhead ? "オン" : "オフ") + "）");
       }
       function setFixedPlayhead(on) {
         fixedPlayhead = !!on;
@@ -6715,29 +7312,39 @@
           followPlayingBar(shownBar);
         }
         refreshPlayheadDisplay(fixedPlayhead);
+        checkEditorWindow();
       }
       fixedPlayheadBtn.addEventListener("click", function () {
         setFixedPlayhead(!fixedPlayhead);
       });
       refreshFixedButton();
 
-      // 再生位置の帯。押した場所（今の細かさにそろえる）から再生する。
-      // 押したまま横にずらすと、離す前に場所を確かめられる
+      // 再生位置の帯は曲全体を表す。押した場所（今の細かさにそろえる）
+      // から再生する。押したまま横にずらすと、離す前に場所を確かめられる。
+      // 開始地点を固定中は、旗も一緒に動く
       function seekTickFromRulerEvent(event) {
         var rect = seekRuler.getBoundingClientRect();
         var ratio = rect.width > 0
           ? (event.clientX - rect.left) / rect.width : 0;
         ratio = Math.min(0.999999, Math.max(0, ratio));
-        return Math.floor(ratio * currentDivision()) * currentCellTicks();
+        var totalCols = currentDivision() * state.song.length;
+        return Math.floor(ratio * totalCols) * currentCellTicks();
       }
-      function previewSeekTick(tick) {
-        editorSeekTick = tick;
-        var ratio = tick / TICKS_PER_BAR;
-        seekRuler.classList.remove("no-marker");
+      function previewSeekGlobal(globalTick) {
+        editorSeekGlobal = clampGlobalTick(globalTick);
+        var total = state.song.length * TICKS_PER_BAR;
+        var ratio = editorSeekGlobal / total;
         seekMarker.style.transform =
           "translateX(" + (ratio * seekRulerWidth - 1) + "px)";
         seekFill.style.transform = "scaleX(" + ratio + ")";
-        lastSeekAriaTick = tick;
+        lastSeekAriaTick = editorSeekGlobal;
+        if (fixedStart !== null) {
+          // 旗を動かしている途中は、覚えるのは離したときにする
+          setFixedStart(editorSeekGlobal, { persist: false });
+        }
+        updateSelectedBar(
+          Math.floor(editorSeekGlobal / TICKS_PER_BAR),
+          { noSave: true });
         refreshSeekRulerAria();
         refreshPlayheadDisplay(fixedPlayhead);
       }
@@ -6751,35 +7358,43 @@
         }
         seekDragGesture = {
           id: event.pointerId,
-          tick: seekTickFromRulerEvent(event)
+          tick: seekTickFromRulerEvent(event),
+          startSeek: editorSeekGlobal,
+          startFixed: fixedStart
         };
         try {
           seekRuler.setPointerCapture(event.pointerId);
         } catch (error) {}
-        previewSeekTick(seekDragGesture.tick);
+        previewSeekGlobal(seekDragGesture.tick);
       });
       seekRuler.addEventListener("pointermove", function (event) {
         if (!seekDragGesture || seekDragGesture.id !== event.pointerId) return;
         var tick = seekTickFromRulerEvent(event);
         if (tick !== seekDragGesture.tick) {
           seekDragGesture.tick = tick;
-          previewSeekTick(tick);
+          previewSeekGlobal(tick);
         }
       });
       seekRuler.addEventListener("pointerup", function (event) {
         if (!seekDragGesture || seekDragGesture.id !== event.pointerId) return;
         var tick = seekDragGesture.tick;
         seekDragGesture = null;
-        playFromTick(state.selectedBar, tick);
+        playFromGlobalTick(tick);
       });
       seekRuler.addEventListener("pointercancel", function (event) {
         if (!seekDragGesture || seekDragGesture.id !== event.pointerId) return;
+        var gesture = seekDragGesture;
         seekDragGesture = null;
+        editorSeekGlobal = gesture.startSeek;
+        if (gesture.startFixed !== null) {
+          setFixedStart(gesture.startFixed, { persist: false });
+        }
         refreshPlayheadDisplay(false);
       });
       seekRuler.addEventListener("keydown", function (event) {
         var cellTicks = currentCellTicks();
-        var tick = editorSeekTick;
+        var total = state.song.length * TICKS_PER_BAR;
+        var tick = editorSeekGlobal;
         if (event.key === "ArrowLeft") {
           tick -= event.shiftKey ? 96 : cellTicks;
         } else if (event.key === "ArrowRight") {
@@ -6787,43 +7402,82 @@
         } else if (event.key === "Home") {
           tick = 0;
         } else if (event.key === "End") {
-          tick = TICKS_PER_BAR - cellTicks;
+          tick = total - cellTicks;
         } else if (event.key === "PageDown") {
-          tick -= 96;
+          tick += TICKS_PER_BAR;
         } else if (event.key === "PageUp") {
-          tick += 96;
+          tick -= TICKS_PER_BAR;
         } else if (event.key === "Enter" || event.key === " " ||
                    event.key === "Spacebar") {
           event.preventDefault();
           if (event.repeat) return;
           if (isPlaying) stopPlaying();
-          else playFromTick(state.selectedBar, editorSeekTick);
+          else playFromGlobalTick(editorSeekGlobal);
           return;
         } else {
           return;
         }
         event.preventDefault();
-        tick = Math.min(TICKS_PER_BAR - cellTicks, Math.max(0,
+        tick = Math.min(total - cellTicks, Math.max(0,
           Math.round(tick / cellTicks) * cellTicks));
-        if (isPlaying) playFromTick(state.selectedBar, tick);
-        else {
-          editorSeekTick = tick;
+        if (isPlaying) {
+          playFromGlobalTick(tick);
+        } else {
+          editorSeekGlobal = tick;
+          if (fixedStart !== null) setFixedStart(tick);
+          updateSelectedBar(Math.floor(tick / TICKS_PER_BAR));
+          scrollEditorToCol(Math.floor(tick / cellTicks),
+            { onlyIfOutside: true });
           refreshPlayheadDisplay(fixedPlayhead);
         }
       });
-      // 止まっている間に自分でずらしたら、線もマスについて行く
+      // 横にずらしたら、描く範囲と選んでいる小節と線を合わせる。
+      // 位置固定で再生中は、鳴っている小節の方に合わせるので
+      // ここでは選んでいる小節を変えない
       editorBody.addEventListener("scroll", function () {
-        if (editorOpen && !isPlaying) refreshPlayheadDisplay(false);
+        if (!editorOpen) return;
+        var scrollLeft = editorBody.scrollLeft;
+        var movedX = scrollLeft !== lastEditorScrollLeft;
+        lastEditorScrollLeft = scrollLeft;
+        if (movedX && Date.now() > editorProgrammaticScrollUntil &&
+            !pinchState && !(lengthGesture && lengthGesture.active) &&
+            !(fixedPlayhead && isPlaying)) {
+          var bar = Math.min(state.song.length - 1, Math.max(0,
+            Math.floor(Math.max(0, editorFirstVisibleCol()) /
+              editorDivision)));
+          if (bar !== state.selectedBar) {
+            updateSelectedBar(bar, { noSave: true });
+            if (selectedSaveTimer) clearTimeout(selectedSaveTimer);
+            selectedSaveTimer = setTimeout(function () {
+              selectedSaveTimer = null;
+              save();
+            }, 500);
+          }
+        }
+        if (movedX) checkEditorWindow();
+        refreshPlayheadDisplay(false);
       }, { passive: true });
       window.addEventListener("resize", function () {
-        measureEditorPlayGeom();
-        if (editorOpen) refreshPlayheadDisplay(fixedPlayhead);
+        try {
+          var bodyStyle = getComputedStyle(editorBody);
+          var padX = parseFloat(bodyStyle.paddingLeft) +
+            parseFloat(bodyStyle.paddingRight);
+          if (isFinite(padX) && padX > 0) editorBodyPadX = padX;
+        } catch (error) {}
+        refreshSeekRulerLabels();
+        if (editorOpen) {
+          applyViewScale();
+          checkEditorWindow();
+          refreshPlayheadDisplay(fixedPlayhead);
+        }
       });
       prevBarBtn.addEventListener("click", function () {
-        selectBar(state.selectedBar - 1, { scroll: true });
+        selectBar(state.selectedBar - 1,
+          { scroll: true, editorScrollBar: true });
       });
       nextBarBtn.addEventListener("click", function () {
-        selectBar(state.selectedBar + 1, { scroll: true });
+        selectBar(state.selectedBar + 1,
+          { scroll: true, editorScrollBar: true });
       });
       editorCloseBtn.addEventListener("click", closeEditor);
       document.addEventListener("keydown", function (event) {
@@ -6884,7 +7538,9 @@
           var totalTicks = state.song.length * TICKS_PER_BAR;
           if (nextGlobalTick >= totalTicks) {
             if (state.loop && nextGlobalTick === totalTicks) {
-              nextGlobalTick = 0;
+              // ループの戻り先も、固定した開始地点があればそこにする
+              nextGlobalTick = fixedStart !== null
+                ? clampGlobalTick(fixedStart) : 0;
             } else if (nextGlobalTick > totalTicks) {
               nextGlobalTick = (state.song.length - 1) * TICKS_PER_BAR +
                 (nextGlobalTick % TICKS_PER_BAR);
@@ -6929,7 +7585,9 @@
       function refreshPlaybackDisplay() {
         playingLabel.textContent = isPlaying && shownStep >= 0 && shownBar >= 0
           ? barLabel(shownBar) + "を再生中"
-          : "停止中";
+          : fixedStart !== null
+            ? "開始：" + globalTickText(fixedStart)
+            : "停止中";
         var beat = shownStep >= 0 ? Math.floor(shownStep / 4) : -1;
         beatDots.forEach(function (dot, index) {
           dot.classList.toggle("on", isPlaying && index === beat);
@@ -6965,21 +7623,14 @@
         else refreshEditorStep();
         if (barChanged) scrollBarIntoView(bar, false);
       }
-      // 位置固定の追従。中身が同じ小節が続くときは描き直さない
+      // 位置固定の追従。編集画面は曲全体が続いているので、
+      // 選んでいる小節と見本だけを合わせればよい
       function followPlayingBar(bar) {
         bar = Math.min(state.song.length - 1, Math.max(0, bar));
         if (bar === state.selectedBar) return;
         followBarUnsaved = true;
-        if (state.song[bar] === state.song[state.selectedBar]) {
-          state.selectedBar = bar;
-          refreshTimelineState();
-          renderAllPreviews();
-          refreshTrackControls();
-          refreshEditorBarNav();
-          refreshEditorStep();
-        } else {
-          selectBar(bar, { noSave: true });
-        }
+        updateSelectedBar(bar, { noSave: true });
+        refreshEditorStep();
       }
       // 音の時計から、今の細かい再生位置を求める。
       // 予約済みの2つの目印の間を、時刻の割合で割るので、
@@ -6992,9 +7643,13 @@
         if (!prev && !next) return null;
         if (!prev) {
           // 始まる直前は、始まりの場所に線を置いておく
+          var startBar = typeof next.bar === "number" ? next.bar : shownBar;
+          var startTickFrac = next.end ? TICKS_PER_BAR : next.tick;
           return {
-            bar: typeof next.bar === "number" ? next.bar : shownBar,
-            tickFrac: next.end ? TICKS_PER_BAR : next.tick
+            bar: startBar,
+            tickFrac: startTickFrac,
+            globalTickFrac: startBar * TICKS_PER_BAR + startTickFrac,
+            playing: true
           };
         }
         var seqFrac;
@@ -7008,7 +7663,12 @@
         }
         var tickFrac = prev.tick + (seqFrac - prev.seq);
         tickFrac = Math.min(TICKS_PER_BAR, Math.max(0, tickFrac));
-        return { bar: prev.bar, tickFrac: tickFrac };
+        return {
+          bar: prev.bar,
+          tickFrac: tickFrac,
+          globalTickFrac: prev.bar * TICKS_PER_BAR + tickFrac,
+          playing: true
+        };
       }
       // 線だけを毎フレーム動かす。光るマスや文字は今まで通り
       // 拍の単位で直すので、長い曲でも重くならない
@@ -7077,7 +7737,21 @@
       }
       function updatePlayButton() {
         playBtn.classList.toggle("playing", isPlaying);
-        playBtn.setAttribute("aria-label", isPlaying ? "止める" : "はじめから再生する");
+        playBtn.setAttribute("aria-label", isPlaying
+          ? "止める"
+          : fixedStart !== null
+            ? globalTickText(fixedStart) +
+              "から再生する（開始地点固定中）"
+            : "はじめから再生する");
+        playBtn.title = isPlaying
+          ? "止める"
+          : fixedStart !== null
+            ? globalTickText(fixedStart) + "から再生する"
+            : "はじめから再生する";
+      }
+      // 再生ボタンの行き先。開始地点を固定中はそこ、なければ曲のはじめ
+      function playbackStartTick() {
+        return fixedStart !== null ? clampGlobalTick(fixedStart) : 0;
       }
       function startPlaying(fromBar) {
         var bar = Math.min(state.song.length - 1, Math.max(0, fromBar || 0));
@@ -7103,11 +7777,17 @@
         drawQueue.length = 0;
         playAnchorPrev = null;
         nextDrawSeq = 0;
-        if (bar === state.selectedBar) editorSeekTick = tick;
+        editorSeekGlobal = startTick;
+        lastStartGlobal = startTick;
         // 鳴り始める前から、線と光るマスを始まりの場所に置く
         shownBar = bar;
         shownTick = tick;
         shownStep = Math.floor(tick / TICKS_PER_STEP);
+        // 位置固定で編集画面を開いているときは、始まる小節に合わせる
+        if (fixedPlayhead && editorOpen && bar !== state.selectedBar) {
+          updateSelectedBar(bar, { noSave: true });
+          followBarUnsaved = true;
+        }
         nextNoteTime = ctx.currentTime + 0.06;
         updatePlayButton();
         refreshPlaybackDisplay();
@@ -7118,13 +7798,13 @@
         rafId = requestAnimationFrame(drawLoop);
       }
       function stopPlaying() {
-        // 止めた場所を覚えておく。帯の印がそこに残り、
-        // そのまま続きから再生できる
+        // 止めた場所を覚えておく。帯の印がそこに残る。
+        // 開始地点を固定中は旗はそのままで、再生ボタンは旗へ戻る
         var pos = currentPlayPosition();
-        if (pos && pos.bar === state.selectedBar) {
+        if (pos) {
           var cellTicks = currentCellTicks();
-          editorSeekTick = Math.min(TICKS_PER_BAR - cellTicks,
-            Math.floor(pos.tickFrac / cellTicks) * cellTicks);
+          editorSeekGlobal = clampGlobalTick(
+            Math.floor(pos.globalTickFrac / cellTicks) * cellTicks);
         }
         isPlaying = false;
         playSession += 1;
@@ -7132,6 +7812,7 @@
         clearStepDisplay();
         replacePlayGate(true);
         updatePlayButton();
+        if (editorOpen && fixedPlayhead) refreshPlayheadDisplay(true);
         if (followBarUnsaved) {
           followBarUnsaved = false;
           save();
@@ -7141,52 +7822,62 @@
         if (!isPlaying) return;
         isPlaying = false;
         playSession += 1;
-        editorSeekTick = 0;
+        editorSeekGlobal = playbackStartTick();
         clearPlaybackTimers();
         clearStepDisplay();
         replacePlayGate(false);
         updatePlayButton();
+        if (editorOpen && fixedPlayhead) refreshPlayheadDisplay(true);
         if (followBarUnsaved) {
           followBarUnsaved = false;
           save();
         }
       }
       function playFromBar(bar) {
-        selectBar(bar);
-        if (isPlaying) stopPlaying();
-        startPlaying(bar);
+        // 小節カードからの再生は、固定した開始地点は動かさない
+        playFromGlobalTick(bar * TICKS_PER_BAR, { updateFixed: false });
       }
-      // 編集画面で選んだ場所から再生する。再生中でもそこへ跳ぶ
-      function playFromTick(bar, tick) {
-        var clampedBar = Math.min(state.song.length - 1, Math.max(0, bar));
-        var clampedTick = Math.min(TICKS_PER_BAR - 1,
-          Math.max(0, Math.floor(tick || 0)));
-        if (clampedBar !== state.selectedBar) selectBar(clampedBar);
+      // 選んだ場所（通しのtick）から再生する。再生中でもそこへ跳ぶ。
+      // 開始地点を固定中は、旗もその場所へ移る
+      function playFromGlobalTick(globalTick, options) {
+        var startTick = clampGlobalTick(globalTick);
+        updateSelectedBar(Math.floor(startTick / TICKS_PER_BAR),
+          { noSave: true });
         if (isPlaying) stopPlaying();
-        editorSeekTick = clampedTick;
-        startPlayingAt(clampedBar * TICKS_PER_BAR + clampedTick);
+        editorSeekGlobal = startTick;
+        if (fixedStart !== null &&
+            !(options && options.updateFixed === false)) {
+          setFixedStart(startTick);
+        }
+        save();
+        startPlayingAt(startTick);
       }
       function restartPlayback() {
+        var startTick = playbackStartTick();
         if (isPlaying) {
           stopPlaying();
-          editorSeekTick = 0;
-          startPlaying(0);
+          editorSeekGlobal = startTick;
+          startPlayingAt(startTick);
           return;
         }
-        selectBar(0, { scroll: true });
-        editorSeekTick = 0;
+        editorSeekGlobal = startTick;
+        updateSelectedBar(Math.floor(startTick / TICKS_PER_BAR));
+        scrollBarIntoView(state.selectedBar, true);
+        if (editorOpen) {
+          scrollEditorToCol(Math.floor(startTick / currentCellTicks()));
+        }
         clearStepDisplay();
       }
       playBtn.addEventListener("click", function () {
         if (isPlaying) stopPlaying();
-        else startPlaying(0);
+        else startPlayingAt(playbackStartTick());
       });
       restartBtn.addEventListener("click", restartPlayback);
       document.addEventListener("keydown", function (event) {
         if (event.code === "Space" && event.target === document.body) {
           event.preventDefault();
           if (isPlaying) stopPlaying();
-          else startPlaying(0);
+          else startPlayingAt(playbackStartTick());
         }
       });
 
@@ -7298,7 +7989,7 @@
         if (state.loop && isPlaying && endScheduled) {
           drawQueue = drawQueue.filter(function (item) { return !item.end; });
           endScheduled = false;
-          nextGlobalTick = 0;
+          nextGlobalTick = playbackStartTick();
           scheduler();
         }
       });
@@ -7798,6 +8489,11 @@
         refreshTrackControls();
         refreshEditorBarNav();
         refreshAddTrackButton();
+        // 別の曲なので、前の曲の開始地点の固定は引き継がない
+        // （元に戻すと、固定も一緒に前の曲へ戻る）
+        setFixedStart(null);
+        editorSeekGlobal = state.selectedBar * TICKS_PER_BAR;
+        lastStartGlobal = null;
         refreshPlaybackDisplay();
         scrollBarIntoView(state.selectedBar, true);
         save();
@@ -7867,12 +8563,16 @@
         refreshTrackControls();
         refreshEditorBarNav();
         refreshAddTrackButton();
+        setFixedStart(null);
+        editorSeekGlobal = 0;
+        lastStartGlobal = null;
         if (editorOpen) {
           if (trackExists(editorTrackId)) {
             lastEditorOpener = trackEls[editorTrackId].nameBtn;
-            renderEditor();
+            renderEditor({ scrollCol: 0 });
           } else closeEditor();
         }
+        refreshPlaybackDisplay();
         save();
         closeSettings();
       });
@@ -7885,6 +8585,8 @@
       refreshEditorBarNav();
       refreshAddTrackButton();
       refreshUndoButtons();
+      refreshSeekRulerLabels();
+      refreshFixedStartUI();
       refreshPlaybackDisplay();
     </script>
   </body>
